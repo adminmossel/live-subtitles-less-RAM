@@ -3,9 +3,9 @@
 [CmdletBinding()]
 param(
     [string]$Version = "1.0.0.0",
-    [string]$PackageName = $env:STORE_PACKAGE_NAME,
-    [string]$Publisher = $env:STORE_PUBLISHER,
-    [string]$PublisherDisplayName = $env:STORE_PUBLISHER_DISPLAY_NAME,
+    [string]$PackageName = $(if ($env:STORE_PACKAGE_NAME) { $env:STORE_PACKAGE_NAME } else { "Adminmossel.LiveSubtitleswindows" }),
+    [string]$Publisher = $(if ($env:STORE_PUBLISHER) { $env:STORE_PUBLISHER } else { "CN=7A03EAC1-C9E9-403E-BCAE-F99A17FBF897" }),
+    [string]$PublisherDisplayName = $(if ($env:STORE_PUBLISHER_DISPLAY_NAME) { $env:STORE_PUBLISHER_DISPLAY_NAME } else { "Adminmossel" }),
     [switch]$SkipAppBuild
 )
 
