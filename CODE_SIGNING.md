@@ -6,7 +6,7 @@
 Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
 
 ## Rollen
-- **Eigenaar, auteur en goedkeurder:** <JOUW NAAM> (@<JOUW GITHUB-NAAM>). Alle ondertekeningsverzoeken worden handmatig goedgekeurd.
+- **Eigenaar, auteur en goedkeurder:** <T. Massalt> (@Adminmossel). Alle ondertekeningsverzoeken worden handmatig goedgekeurd.
 - Iedereen met toegang tot de repository of tot SignPath gebruikt tweestapsverificatie (MFA).
 
 ## Hoe een ondertekende versie ontstaat
