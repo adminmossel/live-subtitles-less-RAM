@@ -6,6 +6,7 @@ python -m PyInstaller --noconfirm --clean --windowed --name LiveOndertitels --ic
   --add-data "icon.ico;." --add-data "icon.png;." --add-data "THIRD_PARTY_NOTICES.txt;." --add-data "LICENSE;." `
   --exclude-module av --exclude-module onnxruntime --exclude-module huggingface_hub `
   --exclude-module matplotlib --exclude-module scipy --exclude-module pandas --exclude-module IPython `
+  --collect-all faster_whisper --collect-all tokenizers `
   app.py
 if ($LASTEXITCODE -ne 0) { throw 'PyInstaller is mislukt' }
 
