@@ -7,19 +7,21 @@ Deze route is bedoeld voor publicatie van **Live Ondertitels als MSIX** in de Mi
 - [x] Geïsoleerde voorbereidingsbranch aangemaakt: `store-msix-prep`
 - [x] MSIX-manifesttemplate toegevoegd
 - [x] Buildscript toegevoegd dat de bestaande PyInstaller-map verpakt
-- [ ] Partner Center-account en app-reservering afronden
-- [ ] De exacte pakketidentiteit invullen vanuit Partner Center
+- [x] Partner Center-account en app-reservering afronden
+- [x] De exacte pakketidentiteit invullen vanuit Partner Center
 - [ ] Eerste MSIX-build uitvoeren op Windows en valideren
 - [ ] Installatie en alle app-functies testen
 - [ ] Store-listing, privacyverklaring en certificering afronden
 
 ## Wat we uit Partner Center nodig hebben
 
-Open in Partner Center de productidentiteit van de gereserveerde app en noteer exact:
+De identiteit is ontvangen uit Partner Center voor **Live Subtitles windows**:
 
-- **Package/Identity Name** → `STORE_PACKAGE_NAME`
-- **Publisher** (de volledige DN-string, vaak beginnend met `CN=`) → `STORE_PUBLISHER`
-- **Publisher display name** → `STORE_PUBLISHER_DISPLAY_NAME`
+- **Package/Identity Name** → `Adminmossel.LiveSubtitleswindows`
+- **Publisher** → `CN=7A03EAC1-C9E9-403E-BCAE-F99A17FBF897`
+- **Publisher display name** → `Adminmossel`
+- **Package Family Name** → `Adminmossel.LiveSubtitleswindows_m7bgmk6q8spag`
+- **Store ID** → `9N22473SPQ9L`
 
 Deze waarden zijn geen zelfgekozen namen: ze moeten exact overeenkomen met Partner Center. De Store-reservering moet ook de naam **Live Ondertitels** toestaan.
 
@@ -28,9 +30,6 @@ Deze waarden zijn geen zelfgekozen namen: ze moeten exact overeenkomen met Partn
 Op een Windows-pc met Python/build dependencies en de Windows 10/11 SDK:
 
 ```powershell
-$env:STORE_PACKAGE_NAME = "WAARDE_UIT_PARTNER_CENTER"
-$env:STORE_PUBLISHER = "CN=WAARDE_UIT_PARTNER_CENTER"
-$env:STORE_PUBLISHER_DISPLAY_NAME = "WEERGAVENAAM_UIT_PARTNER_CENTER"
 ./packaging/build-msix.ps1 -Version 1.0.0.0
 ```
 
