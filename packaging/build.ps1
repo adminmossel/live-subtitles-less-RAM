@@ -1,4 +1,9 @@
 # Bouwt de geinstalleerde versie (map dist\LiveOndertitels) met PyInstaller.
+[CmdletBinding()]
+param(
+    [switch]$SkipSelfTest
+)
+
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
 
@@ -10,9 +15,14 @@ python -m PyInstaller --noconfirm --clean --windowed --name LiveOndertitels --ic
   app.py
 if ($LASTEXITCODE -ne 0) { throw 'PyInstaller is mislukt' }
 
-# Zelftest van het gebouwde programma: alle onderdelen moeten werken voordat we een installatieprogramma maken
-$p = Start-Process -FilePath "dist\LiveOndertitels\LiveOndertitels.exe" -ArgumentList '--selftest' -Wait -PassThru
-$report = Join-Path $env:APPDATA 'LiveOndertitels\selftest.txt'
-if (Test-Path $report) { Get-Content $report }
-if ($p.ExitCode -ne 0) { throw "Zelftest mislukt (exitcode $($p.ExitCode))" }
-Write-Host 'Bouw en zelftest geslaagd.'
+if (-not $SkipSelfTest) {
+    # Zelftest wordt normaal uitgevoerd; MSIX-build kan deze overslaan wanneer Windows
+    # het nog niet ondertekende EXE-bestand door toepassingsbeheer blokkeert.
+    $p = Start-Process -FilePath "dist\LiveOndertitels\LiveOndertitels.exe" -ArgumentList '--selftest' -Wait -PassThru
+    $report = Join-Path $env:APPDATA 'LiveOndertitels\selftest.txt'
+    if (Test-Path $report) { Get-Content $report }
+    if ($p.ExitCode -ne 0) { throw "Zelftest mislukt (exitcode $($p.ExitCode))" }
+    Write-Host 'Bouw en zelftest geslaagd.'
+} else {
+    Write-Warning 'Zelftest overgeslagen; de app is gebouwd maar nog niet functioneel getest.'
+}
