@@ -23,7 +23,9 @@ if ($PackageName -match '__|[<>"]' -or $Publisher -match '__|[<>"]' -or $Publish
 }
 
 if (-not $SkipAppBuild) {
-    & "$PSScriptRoot\build.ps1"
+    # Windows Smart App Control/application control may block the unsigned EXE self-test.
+    # Build the files, but defer execution testing until a trusted Store-signed package is available.
+    & "$PSScriptRoot\build.ps1" -SkipSelfTest
     if ($LASTEXITCODE -ne 0) { throw "De bestaande PyInstaller-build is mislukt." }
 }
 
