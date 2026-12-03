@@ -86,8 +86,14 @@ if (-not $makeAppx) { throw "MakeAppx.exe niet gevonden. Installeer de Windows 1
 
 & $makeAppx.FullName pack /d $stage /p $outFile /o
 if ($LASTEXITCODE -ne 0) { throw "MakeAppx kon het MSIX-pakket niet maken." }
-& $makeAppx.FullName validate /p $outFile
-if ($LASTEXITCODE -ne 0) { throw "MSIX-validatie is mislukt." }
+# MakeAppx in current Windows SDKs has no "validate" verb. Validate the package by unpacking it.
+$validationDir = Join-Path (Get-Location) 'dist\msix-validation'
+Remove-Item $validationDir -Recurse -Force -ErrorAction SilentlyContinue
+& $makeAppx.FullName unpack /p $outFile /d $validationDir
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $validationDir 'AppxManifest.xml'))) {
+    throw "MSIX-controle is mislukt: het pakket kon niet correct worden uitgepakt."
+}
+Remove-Item $validationDir -Recurse -Force
 
 Write-Host "MSIX gemaakt: $outFile"
 Write-Host "Dit pakket is bewust niet lokaal ondertekend; Microsoft ondertekent het na Store-certificering."
