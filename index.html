@@ -1,60 +1,601 @@
 <!doctype html>
-<html lang="nl">
+<html lang="nl" class="no-js">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#14141f">
-<meta name="description" content="Live Ondertitels ondertitelt al het geluid van je Windows-pc. Gratis, lokaal en privé.">
-<title>Live Ondertitels — Live ondertiteling voor Windows</title>
+<meta name="description" content="Live Ondertitels zet spraak uit het geluid van je Windows-pc om in tekst. Lokaal, gratis en instelbaar. Ook met een koptelefoon.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Live Ondertitels — Lees mee met het geluid van je pc">
+<meta property="og:description" content="Live ondertiteling voor het systeemgeluid van Windows. Gratis, lokaal en open source.">
+<meta property="og:image" content="https://raw.githubusercontent.com/adminmossel/live-subtitles-less-RAM/main/icon.png">
+<title>Live Ondertitels — Lees mee met het geluid van je pc</title>
 <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/adminmossel/live-subtitles-less-RAM/main/icon.png">
 <style>
-:root{--bg:#14141f;--card:#1e1e2e;--card2:#2a2a3d;--fg:#f1f0ff;--muted:#9a99b3;--purple:#6d5efc;--purple2:#5b4de0;--green:#22c55e;--line:#34344b;--max:1160px}
-*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:90px}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 "Segoe UI",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}a{color:inherit}.container{width:min(var(--max),calc(100% - 48px));margin:auto}
-header{height:82px;border-bottom:1px solid rgba(255,255,255,.07);position:sticky;top:0;background:rgba(20,20,31,.94);backdrop-filter:blur(16px);z-index:5}.nav{height:100%;display:flex;align-items:center;justify-content:space-between}.identity{display:flex;align-items:center;gap:12px;text-decoration:none}.identity img{width:42px;height:42px;object-fit:contain}.identity strong{font-size:1.04rem;letter-spacing:-.03em}.identity small{display:block;color:var(--muted);font-size:.7rem;line-height:1.2;letter-spacing:.08em;text-transform:uppercase}.navlinks{display:flex;align-items:center;gap:30px}.navlinks a{text-decoration:none;color:var(--muted);font-size:.91rem}.navlinks a:hover{color:var(--fg)}.navlinks .navcta{color:white;background:var(--purple);padding:10px 16px;border-radius:9px}
-.hero{padding:88px 0 96px;display:grid;grid-template-columns:1.03fr .97fr;gap:66px;align-items:center}.kicker{display:flex;align-items:center;gap:10px;color:#b8b2ff;font-size:.78rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase}.kicker:before{content:"";width:22px;height:2px;background:var(--purple)}h1{font-size:clamp(3rem,6.2vw,5.25rem);line-height:1.02;letter-spacing:-.075em;margin:20px 0 24px;font-weight:750}h1 em{font-style:normal;color:#a49cff}.lead{font-size:1.17rem;line-height:1.75;color:#c0bfd0;max-width:560px}.hero-note{color:var(--muted);font-size:.86rem;margin-top:18px}.actions{display:flex;gap:13px;flex-wrap:wrap;margin-top:32px}.btn{display:inline-flex;align-items:center;gap:9px;padding:13px 19px;border-radius:10px;text-decoration:none;font-weight:700;font-size:.94rem;transition:.18s}.btn.primary{background:var(--purple);color:white;box-shadow:0 8px 26px #6d5efc38}.btn.primary:hover{background:var(--purple2);transform:translateY(-1px)}.btn.secondary{border:1px solid #49485e;color:var(--fg)}.btn.secondary:hover{background:var(--card)}
-.productshot{position:relative;padding:22px;background:linear-gradient(145deg,#27273b,#1a1a29);border:1px solid #39394f;border-radius:17px;box-shadow:0 30px 90px #0005}.shotbar{display:flex;align-items:center;justify-content:space-between;padding:0 0 17px;border-bottom:1px solid #3a394e}.shotbrand{display:flex;align-items:center;gap:9px;font-weight:650;font-size:.91rem}.shotbrand img{width:25px;height:25px}.state{color:#aaa5c5;font-size:.75rem;background:#303047;padding:5px 10px;border-radius:30px}.shotcontent{padding:22px 4px 8px}.settingrow{display:flex;justify-content:space-between;color:var(--muted);font-size:.76rem;margin-bottom:12px}.audio{display:flex;align-items:center;gap:4px;height:32px;margin:12px 0 22px}.audio span{width:4px;border-radius:8px;background:#8176ff;height:var(--h);opacity:.85}.transcript{background:#242438;border:1px solid #393951;border-radius:11px;padding:17px 18px;font-size:1.05rem;line-height:1.55}.transcript .uncertain{color:#9a99b3}.transcript .certain{color:#f1f0ff}.shotbottom{display:flex;justify-content:space-between;align-items:center;margin-top:17px;color:var(--muted);font-size:.75rem}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:7px}
-.trust{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#181825}.trustgrid{display:grid;grid-template-columns:repeat(3,1fr);padding:22px 0}.trustitem{display:flex;align-items:center;justify-content:center;gap:11px;color:#d4d2e3;font-size:.9rem}.trustitem+ .trustitem{border-left:1px solid var(--line)}.trustitem b{color:#aaa2ff;font-size:1.05rem}
-section.content{padding:92px 0}.sectionhead{max-width:720px;margin-bottom:38px}.eyebrow{font-size:.75rem;color:#aaa2ff;font-weight:750;letter-spacing:.15em;text-transform:uppercase}.sectionhead h2{font-size:clamp(2.2rem,4.4vw,3.55rem);line-height:1.1;letter-spacing:-.065em;margin:13px 0 16px}.sectionhead p{font-size:1.05rem;color:var(--muted);margin:0}
-.features{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.feature{padding:25px 24px 27px;background:var(--card);border:1px solid #303047;border-radius:13px;min-height:220px}.featureicon{width:42px;height:42px;border-radius:11px;background:#35305f;color:#c1bbff;display:grid;place-items:center;margin-bottom:21px}.featureicon svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.feature h3{font-size:1.05rem;margin:0 0 8px}.feature p{font-size:.91rem;color:var(--muted);margin:0;line-height:1.7}
-.split{display:grid;grid-template-columns:.9fr 1.1fr;gap:70px;align-items:center}.split h2{font-size:clamp(2.2rem,4.4vw,3.5rem);line-height:1.1;letter-spacing:-.065em;margin:14px 0 18px}.split p{color:var(--muted)}.bulletlist{list-style:none;padding:0;margin:24px 0 0}.bulletlist li{position:relative;padding:0 0 13px 28px;color:#d5d3e2}.bulletlist li:before{content:"✓";position:absolute;left:0;color:#9c91ff;font-weight:800}.panel{background:var(--card);border:1px solid #34344b;border-radius:15px;padding:28px}.panel h3{margin:0 0 20px;font-size:1.05rem}.model{padding:14px 0;border-top:1px solid #34344b;display:flex;justify-content:space-between;gap:18px}.model:first-of-type{border-top:0}.model strong{display:block;font-size:.92rem}.model small{color:var(--muted);font-size:.8rem}.pill{align-self:center;color:#c5bfff;background:#35305f;border-radius:30px;padding:4px 9px;font-size:.72rem;white-space:nowrap}
-.privacyband{background:#1a1a29;border-top:1px solid #34344b;border-bottom:1px solid #34344b}.privacygrid{display:grid;grid-template-columns:1fr 1fr;gap:50px;align-items:center}.privacygrid h2{font-size:clamp(2.3rem,4vw,3.4rem);line-height:1.1;letter-spacing:-.06em;margin:13px 0 16px}.privacygrid p{color:var(--muted)}.privacybox{border:1px solid #3a3952;background:#222236;border-radius:14px;padding:24px}.privacybox strong{display:block;margin-bottom:8px}.privacybox p{font-size:.9rem;margin:0 0 12px}.privacybox p:last-child{margin:0}
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}.step{border-top:2px solid #514a9b;padding-top:18px}.step b{color:#a49cff;font-size:.78rem;letter-spacing:.1em}.step h3{margin:10px 0 7px}.step p{margin:0;color:var(--muted);font-size:.91rem}
-.faq{max-width:850px}.faq details{border-top:1px solid #38374d;padding:19px 0}.faq details:last-child{border-bottom:1px solid #38374d}.faq summary{cursor:pointer;font-weight:650}.faq details p{color:var(--muted);margin:10px 0 0;font-size:.93rem}
-.finalcta{background:linear-gradient(120deg,#29254b,#1d1b32);border:1px solid #47416f;border-radius:17px;padding:42px 44px;display:flex;align-items:center;justify-content:space-between;gap:25px}.finalcta h2{font-size:2rem;letter-spacing:-.05em;margin:0 0 7px}.finalcta p{color:#b6b2cb;margin:0}.footer{border-top:1px solid var(--line);padding:28px 0 38px;display:flex;justify-content:space-between;align-items:center;gap:20px;color:var(--muted);font-size:.82rem}.footerleft{display:flex;align-items:center;gap:10px}.footer img{width:27px;height:27px}.footer a{color:#c3bfff;text-decoration:none}
-@media(max-width:850px){.hero,.split,.privacygrid{grid-template-columns:1fr;gap:38px}.hero{padding:60px 0 70px}.features{grid-template-columns:repeat(2,1fr)}.trustgrid{grid-template-columns:1fr;gap:12px}.trustitem{justify-content:flex-start;padding:4px 0}.trustitem+.trustitem{border:0}.steps{grid-template-columns:1fr;gap:22px}.finalcta{align-items:flex-start;flex-direction:column}}
-@media(max-width:560px){.container{width:min(var(--max),calc(100% - 32px))}header{height:70px}.identity img{width:36px;height:36px}.navlinks{gap:12px}.navlinks a{font-size:.8rem}.navlinks a:nth-child(2){display:none}.navlinks .navcta{padding:8px 10px}.hero{padding:49px 0 58px}h1{font-size:3.1rem}.lead{font-size:1.03rem}.features{grid-template-columns:1fr}.feature{min-height:0}.content{padding:68px 0!important}.productshot{padding:15px}.transcript{font-size:.94rem}.finalcta{padding:28px 23px}.footer{align-items:flex-start;flex-direction:column}}
+:root{
+ --bg:#14141f;--bg-deep:#101019;--card:#1e1e2e;--card-2:#2a2a3d;--fg:#f1f0ff;--muted:#9a99b3;
+ --purple:#6d5efc;--purple-dark:#5b4de0;--purple-light:#aaa3ff;--green:#22c55e;--line:#34344b;
+ --max:1200px;--ease:cubic-bezier(.2,.75,.25,1)
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:94px}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 "Segoe UI",Inter,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background-image:linear-gradient(rgba(255,255,255,.018) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.018) 1px,transparent 1px);background-size:64px 64px;mask-image:linear-gradient(to bottom,black,transparent 72%)}
+a{color:inherit;text-decoration:none}
+button{font:inherit}
+img{max-width:100%}
+.container{width:min(var(--max),calc(100% - 52px));margin-inline:auto}
+.announcement{background:#1b1930;border-bottom:1px solid #373253;color:#c9c4ff;text-align:center;padding:8px 18px;font-size:.77rem;letter-spacing:.025em}
+.announcement b{color:#fff;font-weight:650}
+.announcement .spark{color:var(--green);margin-right:8px}
+header{height:82px;position:sticky;top:0;z-index:20;background:rgba(20,20,31,.88);border-bottom:1px solid rgba(255,255,255,.07);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.nav{height:100%;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:12px}
+.brand img{width:43px;height:43px;object-fit:contain;filter:drop-shadow(0 5px 16px #6d5efc40)}
+.brand-name{font-weight:750;letter-spacing:-.035em;font-size:1.04rem;line-height:1.2}
+.brand-sub{display:block;color:var(--muted);font-size:.67rem;letter-spacing:.14em;text-transform:uppercase;margin-top:3px}
+.navlinks{display:flex;align-items:center;gap:30px}
+.navlinks a{color:#b4b2c5;font-size:.88rem;transition:color .2s}
+.navlinks a:hover{color:#fff}
+.navlinks .nav-download{background:var(--purple);color:white;padding:10px 16px;border-radius:9px;font-weight:700;box-shadow:0 6px 22px #6d5efc33;transition:transform .2s,background .2s,box-shadow .2s}
+.navlinks .nav-download:hover{background:var(--purple-dark);transform:translateY(-2px);box-shadow:0 10px 28px #6d5efc55}
+.menu-toggle{display:none;background:transparent;border:1px solid var(--line);border-radius:9px;color:white;width:42px;height:42px;cursor:pointer}
+.hero{position:relative;padding:92px 0 84px;display:grid;grid-template-columns:1fr 1.02fr;gap:52px;align-items:center;min-height:650px}
+.hero:before{content:"";position:absolute;width:700px;height:520px;right:-270px;top:-75px;pointer-events:none;background:radial-gradient(ellipse,#6d5efc20 0%,#6d5efc08 42%,transparent 72%);filter:blur(12px);animation:glow-drift 12s ease-in-out infinite alternate}
+.hero-copy{position:relative;z-index:2}
+.eyebrow{display:flex;align-items:center;gap:11px;color:#b9b3ff;text-transform:uppercase;font-size:.72rem;font-weight:800;letter-spacing:.17em}
+.eyebrow:before{content:"";height:2px;width:25px;background:var(--purple)}
+.live-led{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 5px #22c55e17;display:inline-block;animation:led-pulse 2s infinite}
+h1{font-size:clamp(3.35rem,6.1vw,5.7rem);line-height:.99;letter-spacing:-.078em;font-weight:760;margin:22px 0 24px;max-width:690px}
+h1 .purple{display:block;color:#a49cff}
+.hero-lead{font-size:1.15rem;line-height:1.78;color:#c5c3d3;max-width:590px;margin:0}
+.hero-lead strong{color:#fff;font-weight:650}
+.actions{display:flex;gap:13px;flex-wrap:wrap;margin-top:30px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:12px;padding:14px 19px;border-radius:10px;font-size:.92rem;font-weight:750;transition:transform .2s var(--ease),background .2s,box-shadow .2s,border-color .2s}
+.btn svg{width:17px;height:17px;transition:transform .2s}
+.btn:hover svg{transform:translateX(4px)}
+.btn.primary{background:var(--purple);color:white;box-shadow:0 10px 30px #6d5efc38}
+.btn.primary:hover{background:var(--purple-dark);transform:translateY(-3px);box-shadow:0 15px 34px #6d5efc55}
+.btn.secondary{border:1px solid #4a4961;color:#e5e3f1;background:#ffffff03}
+.btn.secondary:hover{background:#ffffff09;border-color:#7771b6;transform:translateY(-2px)}
+.hero-meta{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:23px;color:#9997af;font-size:.79rem}
+.hero-meta span{display:inline-flex;align-items:center;gap:7px}
+.hero-meta svg{width:14px;height:14px;color:#aaa3ff}
+.visual-wrap{position:relative;min-width:0;perspective:1200px}
+.visual-glow{position:absolute;inset:11% 1% -2%;background:#6d5efc1a;filter:blur(55px);border-radius:50%;z-index:-1}
+.app-window{position:relative;background:linear-gradient(145deg,#29293d,#1b1b2a 74%);border:1px solid #46445f;border-radius:17px;overflow:hidden;box-shadow:0 38px 100px #0007,0 0 0 7px #ffffff04;transform:rotateY(-5deg) rotateX(2deg);transform-style:preserve-3d;transition:transform .7s var(--ease)}
+.visual-wrap:hover .app-window{transform:rotateY(-1deg) rotateX(0) translateY(-5px)}
+.app-top{height:58px;padding:0 19px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff0f;background:#ffffff04}
+.app-identity{display:flex;align-items:center;gap:9px;font-size:.85rem;font-weight:700}
+.app-identity img{width:25px;height:25px}
+.window-actions{display:flex;gap:6px}
+.window-actions i{width:7px;height:7px;background:#77758d;border-radius:50%;display:block}
+.app-body{padding:21px 22px 18px}
+.app-eyebrow{display:flex;align-items:center;justify-content:space-between;color:#9e9cb5;font-size:.65rem;letter-spacing:.12em;font-weight:750}
+.app-live{display:inline-flex;align-items:center;gap:7px;border:1px solid #2b6547;background:#173c2c;color:#8ce4ad;border-radius:30px;padding:5px 9px;font-size:.65rem;letter-spacing:.05em}
+.app-live .live-led{width:6px;height:6px;box-shadow:none}
+.config-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 16px}
+.config{border:1px solid #3a394f;background:#222236;border-radius:8px;padding:9px 11px}
+.config small{display:block;color:#9290a9;text-transform:uppercase;letter-spacing:.1em;font-size:.57rem;margin-bottom:3px}
+.config strong{font-size:.76rem;font-weight:650}
+.wave-label{display:flex;justify-content:space-between;color:#8f8da7;font-size:.63rem;letter-spacing:.08em;text-transform:uppercase;margin:5px 0 3px}
+.wave{height:64px;display:flex;align-items:center;justify-content:space-between;gap:3px;padding:0 2px;overflow:hidden}
+.wave span{display:block;flex:1;min-width:2px;max-width:5px;border-radius:8px;background:linear-gradient(to top,#5d51d5,#aaa2ff);height:var(--h);transform-origin:center;animation:wave var(--duration) ease-in-out var(--delay) infinite alternate;opacity:.9}
+.caption-preview{position:relative;margin:7px 0 0;padding:16px 17px 18px;border:1px solid #48465f;border-radius:10px;background:linear-gradient(110deg,#12121df2,#171724f2);box-shadow:0 13px 28px #0004}
+.caption-head{display:flex;align-items:center;justify-content:space-between;color:#9694ac;font-size:.61rem;text-transform:uppercase;letter-spacing:.11em;margin-bottom:10px}
+.caption-head span:last-child{color:#b8b2ff}
+.caption-line{font-size:1rem;line-height:1.5;letter-spacing:-.015em}
+.caption-line .final-word{color:#fff}
+.caption-line .pending-word{color:#9694ac}
+.caption-line.second{font-size:.89rem;margin-top:5px}
+.caption-note{display:flex;align-items:center;gap:13px;margin-top:14px;color:#9391aa;font-size:.64rem}
+.caption-note span{display:flex;align-items:center;gap:6px}
+.swatch{width:7px;height:7px;border-radius:2px;background:#fff}
+.swatch.grey{background:#8c8a9e}
+.app-status{display:flex;align-items:center;justify-content:space-between;padding-top:15px;margin-top:15px;border-top:1px solid #ffffff10;color:#a7a5bb;font-size:.68rem}
+.app-status .status-ok{color:#83dfa6}
+.floating-tag{position:absolute;z-index:3;display:flex;align-items:center;gap:9px;border:1px solid #49465f;background:#232238ed;backdrop-filter:blur(12px);border-radius:10px;padding:10px 13px;box-shadow:0 15px 35px #0005;font-size:.72rem;color:#d9d7e8;animation:float 6s ease-in-out infinite}
+.floating-tag svg{width:17px;height:17px;color:#aaa3ff}
+.floating-tag.top{right:-22px;top:60px;animation-delay:-2s}
+.floating-tag.bottom{left:-36px;bottom:40px;animation-delay:-4s}
+.trust-strip{border-top:1px solid #ffffff0d;border-bottom:1px solid #ffffff0d;background:#181825}
+.trust-grid{display:grid;grid-template-columns:repeat(4,1fr);padding:19px 0}
+.trust-item{display:flex;align-items:center;justify-content:center;gap:11px;color:#d5d3e2;font-size:.82rem}
+.trust-item+.trust-item{border-left:1px solid #36354b}
+.trust-item svg{width:18px;height:18px;color:#aaa2ff;flex:none}
+.section{padding:112px 0}
+.section.alt{background:linear-gradient(180deg,#191926,#181825);border-top:1px solid #ffffff0a;border-bottom:1px solid #ffffff0a}
+.section-head{max-width:760px;margin-bottom:48px}
+.section-label{color:#aaa2ff;font-weight:800;font-size:.69rem;letter-spacing:.17em;text-transform:uppercase}
+.section-head h2,.split-copy h2{font-size:clamp(2.45rem,4.7vw,4.1rem);letter-spacing:-.075em;line-height:1.04;margin:14px 0 17px}
+.section-head p,.split-copy>p{color:var(--muted);font-size:1.03rem;line-height:1.8;margin:0;max-width:720px}
+.audio-story{display:grid;grid-template-columns:1.07fr .93fr;gap:70px;align-items:center}
+.audio-graphic{position:relative;padding:30px 27px;background:#1e1e2e;border:1px solid #38374f;border-radius:15px;overflow:hidden}
+.audio-graphic:after{content:"";position:absolute;right:-120px;top:-130px;width:300px;height:300px;border-radius:50%;background:#6d5efc15;filter:blur(30px)}
+.audio-graphic-top{display:flex;justify-content:space-between;align-items:center;font-size:.7rem;color:#a3a1b8;letter-spacing:.08em;text-transform:uppercase;position:relative;z-index:1}
+.audio-graphic-top b{color:#e6e3f2;font-weight:650;letter-spacing:0;text-transform:none}
+.big-wave{height:142px;display:flex;align-items:center;justify-content:center;gap:5px;position:relative;z-index:1;margin:7px 0}
+.big-wave span{width:4px;border-radius:10px;background:linear-gradient(to top,#5a4ce3,#aaa2ff);height:var(--h);animation:wave var(--duration) ease-in-out var(--delay) infinite alternate}
+.source-chips{display:flex;gap:8px;flex-wrap:wrap;position:relative;z-index:1}
+.source-chip{padding:7px 11px;border:1px solid #45435c;background:#25253a;border-radius:7px;color:#d3d1e1;font-size:.73rem}
+.source-chip b{color:#a9a2ff;font-weight:700;margin-right:5px}
+.story-copy h3{font-size:1.65rem;line-height:1.18;letter-spacing:-.045em;margin:0 0 13px}
+.story-copy p{color:var(--muted);font-size:.95rem;margin:0;line-height:1.8}
+.story-note{display:flex;gap:12px;margin-top:24px;padding-top:20px;border-top:1px solid var(--line);color:#c6c4d5;font-size:.83rem}
+.story-note svg{width:18px;height:18px;color:#a49cff;flex:none;margin-top:2px}
+.caption-section{display:grid;grid-template-columns:.94fr 1.06fr;gap:76px;align-items:center}
+.caption-stage{position:relative;min-height:360px;display:flex;align-items:center;justify-content:center;border:1px solid #39384e;border-radius:16px;background:radial-gradient(ellipse at 50% 35%,#34305c 0%,#202033 42%,#181825 78%);overflow:hidden}
+.caption-stage:before{content:"";position:absolute;width:370px;height:370px;border:1px solid #ffffff0a;border-radius:50%;animation:orbit 32s linear infinite}
+.caption-stage:after{content:"";position:absolute;width:275px;height:275px;border:1px dashed #aaa2ff24;border-radius:50%;animation:orbit 24s linear infinite reverse}
+.stage-label{position:absolute;top:22px;left:23px;color:#aaa2ff;font-size:.64rem;letter-spacing:.14em;font-weight:800;text-transform:uppercase}
+.subtitle-window{position:relative;z-index:1;width:min(88%,440px);padding:18px 20px 20px;background:#0d0d15eb;border:1px solid #595675;border-radius:11px;box-shadow:0 20px 50px #0008;backdrop-filter:blur(13px);animation:caption-bob 5s ease-in-out infinite}
+.subtitle-window .caption-line{font-size:1.22rem}
+.subtitle-window .caption-line.second{font-size:1.02rem}
+.caption-controls{display:flex;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:1px solid #ffffff14;color:#9694ac;font-size:.65rem}
+.detail-list{margin-top:29px;display:grid;gap:22px}
+.detail{display:grid;grid-template-columns:38px 1fr;gap:14px;align-items:start}
+.detail-icon{height:36px;width:36px;display:grid;place-items:center;border:1px solid #4b4778;background:#2c2850;border-radius:9px;color:#bcb6ff}
+.detail-icon svg{width:18px;height:18px}
+.detail h3{font-size:.99rem;margin:0 0 4px;letter-spacing:-.015em}
+.detail p{font-size:.86rem;color:var(--muted);margin:0;line-height:1.7}
+.language-layout{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.language-panel{border:1px solid #3b394f;background:#1e1e2e;border-radius:13px;padding:27px}
+.language-panel.primary-panel{background:linear-gradient(135deg,#24223d,#1e1e2e 75%);border-color:#514b82}
+.language-panel h3{font-size:1.08rem;margin:0 0 8px}
+.language-panel>p{color:var(--muted);font-size:.86rem;margin:0 0 19px;min-height:50px}
+.language-tags{display:flex;flex-wrap:wrap;gap:8px}
+.language-tags span{border:1px solid #444259;background:#29283e;border-radius:7px;padding:6px 9px;font-size:.75rem;color:#e1dfed}
+.translation-note{margin-top:24px;border-left:3px solid var(--purple);padding:15px 18px;background:#211f35;color:#c4c1d5;border-radius:0 9px 9px 0;font-size:.85rem;line-height:1.75}
+.translation-note strong{color:#fff}
+.models-layout{display:grid;grid-template-columns:.78fr 1.22fr;gap:60px;align-items:center}
+.models-copy h2{font-size:clamp(2.35rem,4.2vw,3.8rem);letter-spacing:-.07em;line-height:1.05;margin:14px 0 16px}
+.models-copy p{color:var(--muted);font-size:.95rem;line-height:1.8}
+.models-copy .tiny-note{font-size:.78rem;color:#a5a2b9;border-top:1px solid var(--line);padding-top:17px;margin-top:22px}
+.model-table{border:1px solid #3b394f;border-radius:14px;overflow:hidden;background:#1e1e2e}
+.model-head{display:grid;grid-template-columns:1fr 120px 130px;gap:10px;padding:15px 19px;background:#29283c;color:#a8a5bb;text-transform:uppercase;letter-spacing:.12em;font-size:.63rem;font-weight:800}
+.model-row{display:grid;grid-template-columns:1fr 120px 130px;gap:10px;align-items:center;padding:17px 19px;border-top:1px solid #37364c;transition:background .2s}
+.model-row:hover{background:#ffffff05}
+.model-name{font-size:.88rem;font-weight:700}
+.model-desc{display:block;color:#9997ae;font-size:.72rem;font-weight:400;margin-top:3px}
+.model-size{color:#d9d7e7;font-size:.82rem;font-variant-numeric:tabular-nums}
+.model-bar{height:5px;background:#37364c;border-radius:9px;overflow:hidden;margin-top:7px}
+.model-bar span{height:100%;width:var(--w);display:block;background:linear-gradient(90deg,#5c50e6,#a49cff);border-radius:9px;transform-origin:left;animation:bar-in 1.2s var(--ease) both}
+.model-tag{justify-self:end;padding:5px 8px;border-radius:6px;background:#342f5e;color:#c7c1ff;font-size:.64rem;font-weight:750;white-space:nowrap}
+.model-foot{padding:13px 19px;color:#9290a8;font-size:.72rem;background:#1a1a29;border-top:1px solid #37364c}
+.hardware-note{display:flex;gap:12px;margin-top:20px;padding:16px;border:1px solid #3b394f;background:#191925;border-radius:10px;color:#aaa8bc;font-size:.8rem;line-height:1.7}
+.hardware-note svg{width:19px;height:19px;color:#a49cff;flex:none;margin-top:2px}
+.history-layout{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.history-panel{padding:28px;border:1px solid #39384f;border-radius:13px;background:#1e1e2e}
+.history-panel h3{margin:0 0 9px;font-size:1.08rem}
+.history-panel p{margin:0;color:var(--muted);font-size:.87rem;line-height:1.75}
+.time-options{display:flex;gap:7px;flex-wrap:wrap;margin:20px 0 5px}
+.time-options span{padding:7px 10px;border:1px solid #4a4860;background:#29283d;border-radius:7px;color:#d9d7e8;font-size:.75rem}
+.time-options span.active{border-color:#7065dd;background:#37315e;color:#fff;box-shadow:inset 0 0 0 1px #7065dd44}
+.export-row{display:flex;gap:9px;flex-wrap:wrap;margin-top:20px}
+.export-chip{display:inline-flex;align-items:center;gap:8px;padding:9px 11px;border:1px solid #48465d;background:#29283c;border-radius:8px;color:#e3e1ef;font-size:.75rem}
+.export-chip svg{width:15px;height:15px;color:#aaa2ff}
+.privacy-layout{display:grid;grid-template-columns:.85fr 1.15fr;gap:64px;align-items:start}
+.privacy-intro h2{font-size:clamp(2.45rem,4.4vw,3.8rem);letter-spacing:-.07em;line-height:1.04;margin:14px 0 18px}
+.privacy-intro p{color:var(--muted);font-size:.96rem;line-height:1.8}
+.privacy-points{border-top:1px solid #3a394e}
+.privacy-point{display:grid;grid-template-columns:122px 1fr;gap:18px;padding:18px 0;border-bottom:1px solid #3a394e}
+.privacy-point b{font-size:.8rem;color:#c6c2ff}
+.privacy-point p{margin:0;color:#aaa8bc;font-size:.82rem;line-height:1.7}
+.privacy-point strong{color:#f1f0ff}
+.privacy-caveat{margin-top:18px;border:1px solid #4a456f;background:#211f35;border-radius:10px;padding:15px 17px;color:#bbb7d2;font-size:.8rem;line-height:1.7}
+.privacy-caveat strong{color:#fff}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:30px}
+.step{position:relative;padding-top:20px;border-top:1px solid #625bb1}
+.step-number{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;background:#342f5d;color:#c7c1ff;font-size:.76rem;font-weight:800}
+.step h3{font-size:1.07rem;margin:16px 0 7px}
+.step p{font-size:.85rem;color:var(--muted);margin:0;line-height:1.75}
+.faq{max-width:900px;border-top:1px solid #3b394e}
+.faq details{border-bottom:1px solid #3b394e}
+.faq summary{cursor:pointer;list-style:none;padding:20px 38px 20px 0;font-size:.94rem;font-weight:680;position:relative}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary:after{content:"+";position:absolute;right:5px;top:14px;font-size:1.35rem;color:#aaa2ff;font-weight:400;transition:transform .25s}
+.faq details[open] summary:after{transform:rotate(45deg)}
+.faq details p{color:var(--muted);font-size:.86rem;line-height:1.8;margin:-4px 0 21px;max-width:800px}
+.download-panel{position:relative;overflow:hidden;border:1px solid #514b7c;border-radius:17px;background:linear-gradient(115deg,#2c2850,#201e37 58%,#1d1b2d);padding:48px}
+.download-panel:before{content:"";position:absolute;width:470px;height:470px;right:-120px;top:-245px;border-radius:50%;background:radial-gradient(circle,#8b80ff2d,transparent 68%);pointer-events:none}
+.download-inner{position:relative;z-index:1;display:grid;grid-template-columns:1fr auto;gap:36px;align-items:center}
+.download-panel h2{font-size:clamp(2.2rem,4vw,3.5rem);letter-spacing:-.07em;line-height:1.05;margin:12px 0}
+.download-panel p{color:#c1bdd4;max-width:650px;font-size:.9rem;line-height:1.8;margin:0}
+.download-actions{display:flex;flex-direction:column;gap:10px;min-width:220px}
+.download-actions .btn{width:100%}
+.release-note{margin-top:25px;padding-top:20px;border-top:1px solid #ffffff20;color:#b8b4cf;font-size:.76rem;line-height:1.75;position:relative;z-index:1}
+.release-note strong{color:#fff}
+.footer{padding:32px 0 40px;border-top:1px solid #34344b;display:flex;align-items:center;justify-content:space-between;gap:24px;color:#9694aa;font-size:.76rem}
+.footer-brand{display:flex;align-items:center;gap:10px}
+.footer-brand img{width:28px;height:28px}
+.footer-links{display:flex;gap:21px;flex-wrap:wrap}
+.footer-links a{color:#c2bfff;transition:color .2s}
+.footer-links a:hover{color:#fff}
+.reveal{transition:opacity .8s var(--ease),transform .8s var(--ease)}
+.js .reveal{opacity:0;transform:translateY(25px)}
+.js .reveal.is-visible{opacity:1;transform:translateY(0)}
+.js .reveal.delay-1{transition-delay:.12s}
+.js .reveal.delay-2{transition-delay:.22s}
+.js .reveal.delay-3{transition-delay:.32s}
+@keyframes wave{0%{transform:scaleY(.35);opacity:.55}100%{transform:scaleY(1);opacity:1}}
+@keyframes led-pulse{0%,100%{box-shadow:0 0 0 4px #22c55e18}50%{box-shadow:0 0 0 8px #22c55e09}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes glow-drift{0%{transform:translate3d(-12px,0,0) scale(.94)}100%{transform:translate3d(22px,22px,0) scale(1.08)}}
+@keyframes orbit{to{transform:rotate(360deg)}}
+@keyframes caption-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes bar-in{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(max-width:1000px){
+ .hero{gap:34px;padding-top:70px}.floating-tag.top{right:-8px}.floating-tag.bottom{left:-12px}
+ .models-layout,.privacy-layout{gap:38px}
+}
+@media(max-width:820px){
+ .container{width:min(var(--max),calc(100% - 40px))}
+ .hero{grid-template-columns:1fr;gap:46px;padding:66px 0 74px;min-height:0}
+ .hero-copy{max-width:760px}.visual-wrap{width:min(100%,650px);margin-inline:auto}
+ .trust-grid{grid-template-columns:repeat(2,1fr);gap:15px 0}.trust-item:nth-child(3){border-left:0}
+ .section{padding:85px 0}
+ .audio-story,.caption-section,.models-layout,.privacy-layout{grid-template-columns:1fr;gap:36px}
+ .caption-section .caption-stage{order:2}.caption-section .detail-list{order:1}
+ .audio-graphic{max-width:620px}
+ .models-copy{max-width:680px}
+ .privacy-intro{max-width:690px}
+ .download-inner{grid-template-columns:1fr}.download-actions{flex-direction:row;flex-wrap:wrap;min-width:0}.download-actions .btn{width:auto}
+}
+@media(max-width:620px){
+ .container{width:calc(100% - 34px)}
+ .announcement{font-size:.68rem;padding:7px 12px}
+ header{height:70px}.brand img{width:37px;height:37px}
+ .menu-toggle{display:grid;place-items:center}
+ .navlinks{display:none;position:absolute;left:17px;right:17px;top:62px;padding:14px;border:1px solid #414058;border-radius:12px;background:#1d1d2c;box-shadow:0 20px 45px #0008;align-items:stretch;gap:0;flex-direction:column}
+ .navlinks.open{display:flex}
+ .navlinks a{padding:12px 10px;border-radius:7px}
+ .navlinks .nav-download{text-align:center;margin-top:7px}
+ .hero{padding:52px 0 60px;gap:40px}
+ h1{font-size:clamp(3.1rem,14vw,4.2rem)}
+ .hero-lead{font-size:1rem}
+ .actions{gap:9px}.btn{padding:12px 14px;font-size:.84rem}
+ .hero-meta{gap:12px;font-size:.73rem}
+ .app-window{transform:none}.visual-wrap:hover .app-window{transform:translateY(-3px)}
+ .app-body{padding:16px}.floating-tag{font-size:.63rem;padding:8px 9px}.floating-tag.top{right:-4px;top:-19px}.floating-tag.bottom{left:-5px;bottom:-24px}
+ .trust-grid{grid-template-columns:1fr 1fr;padding:16px 0;gap:14px 8px}
+ .trust-item{justify-content:flex-start;font-size:.72rem;gap:8px}.trust-item svg{width:16px;height:16px}
+ .section{padding:70px 0}
+ .section-head{margin-bottom:32px}
+ .section-head h2,.split-copy h2,.models-copy h2,.privacy-intro h2{font-size:2.55rem}
+ .audio-graphic{padding:20px 16px}.big-wave{height:105px;gap:3px}
+ .story-copy h3{font-size:1.4rem}
+ .caption-stage{min-height:290px}.caption-stage:before{width:290px;height:290px}.caption-stage:after{width:220px;height:220px}
+ .subtitle-window{padding:14px}.subtitle-window .caption-line{font-size:1rem}.subtitle-window .caption-line.second{font-size:.86rem}
+ .language-layout,.history-layout{grid-template-columns:1fr}
+ .language-panel>p{min-height:0}
+ .model-head,.model-row{grid-template-columns:1fr 74px;gap:7px;padding:13px}
+ .model-head span:last-child,.model-row .model-tag{display:none}
+ .model-size{font-size:.77rem}.model-name{font-size:.82rem}.model-desc{font-size:.67rem}
+ .model-foot{font-size:.69rem;padding:12px 13px}
+ .privacy-point{grid-template-columns:90px 1fr;gap:10px}
+ .steps{grid-template-columns:1fr;gap:24px}
+ .download-panel{padding:28px 22px}
+ .download-actions{flex-direction:column}.download-actions .btn{width:100%}
+ .footer{align-items:flex-start;flex-direction:column}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+ .js .reveal{opacity:1!important;transform:none!important}
+ .app-window,.subtitle-window{transform:none!important}
+}
 </style>
 </head>
 <body>
-<header><div class="container nav">
-<a class="identity" href="#"><img src="https://raw.githubusercontent.com/adminmossel/live-subtitles-less-RAM/main/icon.png" alt=""><span><strong>Live Ondertitels</strong><small>Windows-app</small></span></a>
-<nav class="navlinks"><a href="#functies">Functies</a><a href="#privacy">Privacy</a><a href="#werking">Zo werkt het</a><a class="navcta" href="#download">Over de app</a></nav>
-</div></header>
+<div class="announcement"><span class="spark">●</span><b>Gratis en open source</b> <span aria-hidden="true">·</span> Voor Windows <span aria-hidden="true">·</span> Geen account of advertenties</div>
+<header>
+ <div class="container nav">
+  <a class="brand" href="#" aria-label="Live Ondertitels - beginpagina">
+   <img src="https://raw.githubusercontent.com/adminmossel/live-subtitles-less-RAM/main/icon.png" alt="Live Ondertitels-logo">
+   <span><span class="brand-name">Live Ondertitels</span><span class="brand-sub">Windows-app</span></span>
+  </a>
+  <button class="menu-toggle" type="button" aria-label="Menu openen" aria-expanded="false">
+   <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+  <nav class="navlinks" aria-label="Hoofdnavigatie">
+   <a href="#werking">Werking</a><a href="#talen">Talen</a><a href="#modellen">Modellen</a><a href="#privacy">Privacy</a><a class="nav-download" href="#download">Download & installatie <span aria-hidden="true">↗</span></a>
+  </nav>
+ </div>
+</header>
 <main>
 <section class="container hero">
-<div><div class="kicker">Live ondertiteling voor Windows</div><h1>Al het geluid.<br><em>In duidelijke tekst.</em></h1>
-<p class="lead">Live Ondertitels zet spraak van je Windows-pc direct om in leesbare ondertitels. Van een video tot een Teams-gesprek — ook wanneer je een koptelefoon draagt.</p>
-<div class="actions"><a class="btn primary" href="#download">Ontdek Live Ondertitels <span aria-hidden="true">→</span></a><a class="btn secondary" href="#functies">Bekijk wat het kan</a></div>
-<p class="hero-note">Gratis · Lokaal verwerkt · Geen account nodig</p></div>
-<div class="productshot" aria-label="Voorbeeld van de Live Ondertitels interface"><div class="shotbar"><div class="shotbrand"><img src="https://raw.githubusercontent.com/adminmossel/live-subtitles-less-RAM/main/icon.png" alt="">Live Ondertitels</div><span class="state"><span class="dot"></span>Ondertitels actief</span></div><div class="shotcontent"><div class="settingrow"><span>HERKENDE SPRAAK</span><span>NEDERLANDS · AUTOMATISCH</span></div><div class="audio"><span style="--h:20px"></span><span style="--h:14px"></span><span style="--h:8px"></span><span style="--h:27px"></span><span style="--h:21px"></span><span style="--h:15px"></span><span style="--h:9px"></span><span style="--h:28px"></span><span style="--h:22px"></span><span style="--h:16px"></span><span style="--h:10px"></span><span style="--h:29px"></span><span style="--h:23px"></span><span style="--h:17px"></span><span style="--h:11px"></span><span style="--h:30px"></span><span style="--h:24px"></span><span style="--h:18px"></span><span style="--h:12px"></span><span style="--h:31px"></span><span style="--h:25px"></span><span style="--h:19px"></span><span style="--h:13px"></span><span style="--h:7px"></span><span style="--h:26px"></span><span style="--h:20px"></span><span style="--h:14px"></span><span style="--h:8px"></span><span style="--h:27px"></span><span style="--h:21px"></span><span style="--h:15px"></span><span style="--h:9px"></span><span style="--h:28px"></span><span style="--h:22px"></span><span style="--h:16px"></span><span style="--h:10px"></span><span style="--h:29px"></span><span style="--h:23px"></span><span style="--h:17px"></span><span style="--h:11px"></span><span style="--h:30px"></span><span style="--h:24px"></span></div><div class="transcript"><span class="certain">Welkom allemaal. We gaan vandaag kijken naar de belangrijkste punten van de presentatie.</span><br><span class="uncertain">Daarna bespreken we samen de volgende stappen…</span></div><div class="shotbottom"><span>Wit: definitief herkend</span><span>Grijs: nog onzeker</span></div></div></div>
+ <div class="hero-copy">
+  <div class="eyebrow"><span class="live-led"></span> Live ondertiteling voor Windows</div>
+  <h1>Wat je pc afspeelt.<span class="purple">In duidelijke tekst.</span></h1>
+  <p class="hero-lead">Live Ondertitels zet spraak uit het <strong>systeemgeluid van je Windows-pc</strong> om in tekst. Je leest direct mee met video's, gesprekken en andere audio — zelfs als je een koptelefoon draagt.</p>
+  <div class="actions">
+   <a class="btn primary" href="https://github.com/adminmossel/live-subtitles-less-RAM/releases/latest" target="_blank" rel="noopener">Bekijk de nieuwste versie <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg></a>
+   <a class="btn secondary" href="#werking">Bekijk hoe het werkt <span aria-hidden="true">↓</span></a>
+  </div>
+  <div class="hero-meta">
+   <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg> Gratis te gebruiken</span>
+   <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg> Audio blijft lokaal</span>
+   <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h6M7 16h8"/></svg> Open source</span>
+  </div>
+ </div>
+ <div class="visual-wrap">
+  <div class="visual-glow"></div>
+  <div class="floating-tag top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12h16M12 4v16"/><circle cx="12" cy="12" r="9"/></svg> Ook met een koptelefoon</div>
+  <div class="app-window" aria-label="Schematische weergave van de app en de live ondertitels">
+   <div class="app-top">
+    <div class="app-identity"><img src="https://raw.githubusercontent.com/adminmossel/live-subtitles-less-RAM/main/icon.png" alt="">Live Ondertitels</div>
+    <div class="window-actions" aria-hidden="true"><i></i><i></i><i></i></div>
+   </div>
+   <div class="app-body">
+    <div class="app-eyebrow"><span>Ondertitels · voorbeeldweergave</span><span class="app-live"><i class="live-led"></i> LIVE</span></div>
+    <div class="config-row">
+     <div class="config"><small>Gesproken taal</small><strong>Automatisch herkennen</strong></div>
+     <div class="config"><small>Kwaliteit</small><strong>Gebalanceerd · base</strong></div>
+    </div>
+    <div class="wave-label"><span>Windows-systeemgeluid</span><span>Signaal actief</span></div>
+    <div class="wave" aria-hidden="true">
+     <span style="--h:16px;--duration:.62s;--delay:-.1s"></span><span style="--h:26px;--duration:.73s;--delay:-.4s"></span><span style="--h:39px;--duration:.81s;--delay:-.2s"></span><span style="--h:23px;--duration:.69s;--delay:-.5s"></span><span style="--h:47px;--duration:.76s;--delay:-.3s"></span><span style="--h:34px;--duration:.65s;--delay:-.6s"></span><span style="--h:19px;--duration:.84s;--delay:-.2s"></span><span style="--h:43px;--duration:.67s;--delay:-.45s"></span><span style="--h:55px;--duration:.74s;--delay:-.12s"></span><span style="--h:30px;--duration:.8s;--delay:-.35s"></span><span style="--h:18px;--duration:.7s;--delay:-.1s"></span><span style="--h:46px;--duration:.82s;--delay:-.4s"></span><span style="--h:34px;--duration:.66s;--delay:-.28s"></span><span style="--h:53px;--duration:.77s;--delay:-.55s"></span><span style="--h:25px;--duration:.71s;--delay:-.13s"></span><span style="--h:42px;--duration:.86s;--delay:-.33s"></span><span style="--h:31px;--duration:.68s;--delay:-.42s"></span><span style="--h:49px;--duration:.75s;--delay:-.18s"></span><span style="--h:22px;--duration:.83s;--delay:-.5s"></span><span style="--h:38px;--duration:.72s;--delay:-.25s"></span><span style="--h:53px;--duration:.8s;--delay:-.4s"></span><span style="--h:28px;--duration:.64s;--delay:-.18s"></span><span style="--h:44px;--duration:.78s;--delay:-.53s"></span><span style="--h:20px;--duration:.7s;--delay:-.27s"></span><span style="--h:35px;--duration:.85s;--delay:-.45s"></span><span style="--h:48px;--duration:.69s;--delay:-.12s"></span><span style="--h:25px;--duration:.79s;--delay:-.36s"></span><span style="--h:39px;--duration:.73s;--delay:-.21s"></span><span style="--h:18px;--duration:.82s;--delay:-.49s"></span><span style="--h:46px;--duration:.66s;--delay:-.16s"></span><span style="--h:32px;--duration:.76s;--delay:-.39s"></span><span style="--h:52px;--duration:.71s;--delay:-.3s"></span><span style="--h:23px;--duration:.84s;--delay:-.57s"></span><span style="--h:41px;--duration:.68s;--delay:-.22s"></span><span style="--h:28px;--duration:.77s;--delay:-.46s"></span><span style="--h:49px;--duration:.7s;--delay:-.15s"></span><span style="--h:19px;--duration:.8s;--delay:-.4s"></span><span style="--h:37px;--duration:.65s;--delay:-.29s"></span><span style="--h:54px;--duration:.83s;--delay:-.5s"></span>
+    </div>
+    <div class="caption-preview">
+     <div class="caption-head"><span>Live ondertitels</span><span>Voorbeeld · geen echte opname</span></div>
+     <div class="caption-line"><span class="final-word">Welkom. Je kunt nu direct meelezen</span></div>
+     <div class="caption-line second"><span class="final-word">met de audio van je computer.</span> <span class="pending-word">En de volgende woorden…</span></div>
+     <div class="caption-note"><span><i class="swatch"></i> Definitief herkend</span><span><i class="swatch grey"></i> Nog voorlopig</span></div>
+    </div>
+    <div class="app-status"><span>● <span class="status-ok">Systeemgeluid actief</span></span><span>Windows · lokaal verwerkt</span></div>
+   </div>
+  </div>
+  <div class="floating-tag bottom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v11H8l-4 3z"/><path d="M8 9h8M8 12h5"/></svg> Ondertitels in een los venster</div>
+ </div>
 </section>
-<div class="trust"><div class="container trustgrid"><div class="trustitem"><b>01</b> Gratis te gebruiken</div><div class="trustitem"><b>02</b> Audio blijft op je pc</div><div class="trustitem"><b>03</b> Werkt met systeemgeluid</div></div></div>
-<section class="container content" id="functies"><div class="sectionhead"><div class="eyebrow">Wat de app doet</div><h2>Niet alleen voor je microfoon.</h2><p>De app luistert naar het geluid dat je pc afspeelt. Daardoor kun je ondertitels gebruiken bij allerlei bronnen, zonder dat je het geluid via speakers hoeft af te spelen.</p></div>
-<div class="features">
-<article class="feature"><div class="featureicon"><svg viewBox="0 0 24 24"><path d="M12 3v18M8 7v10M4 10v4M16 7v10M20 10v4"/></svg></div><h3>Systeemgeluid ondertitelen</h3><p>Ondertitel wat je pc afspeelt: YouTube, Netflix, Teams, lokale videobestanden en meer. Ook met oortjes of een koptelefoon.</p></article>
-<article class="feature"><div class="featureicon"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 3z"/><path d="M8 9h8M8 12h5"/></svg></div><h3>Live transcriptie</h3><p>Gesproken woorden verschijnen als tekst terwijl je luistert. Je hoeft geen opname achteraf terug te luisteren.</p></article>
-<article class="feature"><div class="featureicon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg></div><h3>Meerdere talen</h3><p>Laat de taal automatisch herkennen of kies zelf uit onder andere Nederlands, Engels, Duits, Frans en Spaans.</p></article>
-<article class="feature"><div class="featureicon"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg></div><h3>Transcript bewaren</h3><p>Bekijk de recente tekst terug. Kopieer hem of sla hem zelf op als .txt- of .srt-bestand wanneer je dat wilt.</p></article>
-<article class="feature"><div class="featureicon"><svg viewBox="0 0 24 24"><path d="M12 3v18M5 8l7-5 7 5M5 16l7 5 7-5"/></svg></div><h3>Kies je model</h3><p>Kies een lichter model voor snelheid of een groter model voor nauwkeurigheid. Download alleen wat je nodig hebt.</p></article>
-<article class="feature"><div class="featureicon"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 15v-3M12 15V9M16 15v-5"/></svg></div><h3>Inzicht in gebruik</h3><p>Bekijk hoeveel RAM en opslag de app gebruikt. Modellen die je niet meer nodig hebt, verwijder je vanuit de app.</p></article>
-</div></section>
-<section class="content" style="background:#181825;border-top:1px solid #34344b;border-bottom:1px solid #34344b" id="werking"><div class="container split">
-<div><div class="eyebrow">Instelbaar voor jouw pc</div><h2>Jij kiest de balans tussen snelheid en nauwkeurigheid.</h2><p>Spraakherkenning vraagt om rekenkracht. Daarom kun je zelf kiezen welk model bij je computer en gebruik past. Begin klein en schakel later over als je meer nauwkeurigheid wilt.</p><ul class="bulletlist"><li><strong>Snel:</strong> klein model, minder zwaar voor je pc.</li><li><strong>Gebalanceerd:</strong> de aanbevolen balans voor dagelijks gebruik.</li><li><strong>Precies of maximaal:</strong> grotere modellen voor meer herkenningskwaliteit.</li><li>Modellen worden eenmalig gedownload en lokaal bewaard.</li></ul></div>
-<div class="panel"><h3>Beschikbare spraakmodellen</h3><div class="model"><div><strong>Snel</strong><small>tiny · circa 75 MB</small></div><span class="pill">Lichtste keuze</span></div><div class="model"><div><strong>Gebalanceerd</strong><small>base · circa 145 MB</small></div><span class="pill">Aanbevolen</span></div><div class="model"><div><strong>Precies</strong><small>small · circa 480 MB</small></div></div><div class="model"><div><strong>Maximaal</strong><small>turbo · circa 1,6 GB</small></div></div><p style="font-size:.78rem;color:#9a99b3;margin:16px 0 0">De benodigde opslagruimte verschilt per model. De app toont de beschikbare opties en downloadstatus.</p></div>
-</div></section>
-<section class="content" id="privacy"><div class="container privacygrid"><div><div class="eyebrow">Privacy is geen extra optie</div><h2>Je audio blijft op je eigen computer.</h2><p>Live Ondertitels verwerkt het geluid lokaal. De audio wordt niet naar een server gestuurd en niet door de app opgeslagen. Je bepaalt zelf of je herkende tekst bewaart.</p></div><div class="privacybox"><strong>Wat gebeurt er met je gegevens?</strong><p><span style="color:#a49cff">●</span> <b>Audio:</b> blijft op je pc en wordt lokaal verwerkt.</p><p><span style="color:#a49cff">●</span> <b>Transcript:</b> blijft tijdelijk in het geheugen. Opslaan doe je zelf.</p><p><span style="color:#a49cff">●</span> <b>Vertaling:</b> optioneel. Alleen herkende tekst wordt naar een online vertaaldienst gestuurd, nooit je audio.</p><p><span style="color:#a49cff">●</span> <b>Modellen:</b> worden gedownload van Hugging Face en lokaal opgeslagen.</p></div></div></section>
-<section class="container content"><div class="sectionhead"><div class="eyebrow">Aan de slag</div><h2>In drie stappen beginnen.</h2><p>Geen account of ingewikkelde configuratie nodig.</p></div><div class="steps"><article class="step"><b>STAP 01</b><h3>Installeer de app</h3><p>Installeer Live Ondertitels op je Windows-pc en open het programma.</p></article><article class="step"><b>STAP 02</b><h3>Kies je taal en model</h3><p>Selecteer automatische taalherkenning of stel zelf een taal in. Download het gewenste model.</p></article><article class="step"><b>STAP 03</b><h3>Start de ondertitels</h3><p>Klik op Start ondertitels en lees mee met het geluid dat je pc afspeelt.</p></article></div></section>
-<section class="container content" id="download"><div class="sectionhead"><div class="eyebrow">Live Ondertitels voor Windows</div><h2>Meer overzicht bij alles wat je luistert.</h2><p>Een gratis Windows-app voor live ondertiteling, met lokale spraakherkenning en instellingen die je zelf beheert.</p></div><div class="finalcta"><div><h2>Live Ondertitels</h2><p>Gratis · Windows · Lokaal en privé</p></div><a class="btn primary" href="https://github.com/adminmossel/live-subtitles-less-RAM">Bekijk het project op GitHub <span aria-hidden="true">→</span></a></div></section>
-<section class="container content" style="padding-top:0"><div class="sectionhead"><div class="eyebrow">Veelgestelde vragen</div><h2>Goed om te weten.</h2></div><div class="faq"><details><summary>Werkt het ook als ik een koptelefoon gebruik?</summary><p>Ja. De app kan het systeemgeluid van Windows ondertitelen. Je hoeft het geluid dus niet via je speakers af te spelen.</p></details><details><summary>Wordt mijn audio naar internet verstuurd?</summary><p>Nee. De audio wordt lokaal op je pc verwerkt. Alleen wanneer je optionele vertaling gebruikt, wordt de herkende tekst naar een online vertaaldienst gestuurd.</p></details><details><summary>Moet ik een account aanmaken of betalen?</summary><p>Nee. Live Ondertitels is gratis te gebruiken en vraagt geen account.</p></details><details><summary>Hoeveel ruimte neemt het in?</summary><p>Dat hangt af van het spraakmodel dat je kiest. De beschikbare modellen lopen uiteen van ongeveer 75 MB tot 1,6 GB. Je kunt modellen die je niet meer gebruikt verwijderen.</p></details><details><summary>Kan ik ondertitels achteraf bewaren?</summary><p>Je kunt de recente transcriptie terugzien, kopiëren of zelf opslaan als .txt- of .srt-bestand.</p></details></div></section>
+<div class="trust-strip">
+ <div class="container trust-grid">
+  <div class="trust-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 10v4h4l5 4V6l-5 4H3Z"/><path d="M16 9a5 5 0 0 1 0 6M18.5 6.5a9 9 0 0 1 0 11"/></svg> Het geluid van je pc</div>
+  <div class="trust-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg> Lokale spraakherkenning</div>
+  <div class="trust-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5h16v14H4zM8 9h8M8 13h8M8 17h4"/></svg> Tekst bewaren als TXT of SRT</div>
+  <div class="trust-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg> Geen account nodig</div>
+ </div>
+</div>
+
+<section class="section" id="werking">
+ <div class="container">
+  <div class="section-head reveal">
+   <div class="section-label">01 / Wat wordt er ondertiteld?</div>
+   <h2>Niet je microfoon.<br>Het geluid van je pc.</h2>
+   <p>De app leest het geluid dat Windows naar je standaard audio-uitvoer stuurt. Je hoeft het niet via speakers te laten horen: het werkt dus ook met oortjes of een koptelefoon.</p>
+  </div>
+  <div class="audio-story">
+   <div class="audio-graphic reveal">
+    <div class="audio-graphic-top"><b>Audio die Windows afspeelt</b><span>WASAPI loopback</span></div>
+    <div class="big-wave" aria-hidden="true">
+     <span style="--h:18px;--duration:.72s;--delay:-.3s"></span><span style="--h:37px;--duration:.81s;--delay:-.6s"></span><span style="--h:65px;--duration:.75s;--delay:-.2s"></span><span style="--h:44px;--duration:.68s;--delay:-.4s"></span><span style="--h:90px;--duration:.83s;--delay:-.15s"></span><span style="--h:54px;--duration:.77s;--delay:-.48s"></span><span style="--h:30px;--duration:.69s;--delay:-.28s"></span><span style="--h:76px;--duration:.85s;--delay:-.54s"></span><span style="--h:112px;--duration:.73s;--delay:-.1s"></span><span style="--h:61px;--duration:.8s;--delay:-.33s"></span><span style="--h:35px;--duration:.7s;--delay:-.51s"></span><span style="--h:85px;--duration:.76s;--delay:-.25s"></span><span style="--h:51px;--duration:.82s;--delay:-.4s"></span><span style="--h:108px;--duration:.69s;--delay:-.17s"></span><span style="--h:68px;--duration:.8s;--delay:-.49s"></span><span style="--h:36px;--duration:.74s;--delay:-.28s"></span><span style="--h:88px;--duration:.86s;--delay:-.59s"></span><span style="--h:50px;--duration:.7s;--delay:-.31s"></span><span style="--h:116px;--duration:.79s;--delay:-.12s"></span><span style="--h:57px;--duration:.71s;--delay:-.44s"></span><span style="--h:29px;--duration:.83s;--delay:-.2s"></span><span style="--h:82px;--duration:.75s;--delay:-.5s"></span><span style="--h:48px;--duration:.68s;--delay:-.32s"></span><span style="--h:101px;--duration:.81s;--delay:-.11s"></span><span style="--h:62px;--duration:.72s;--delay:-.39s"></span><span style="--h:34px;--duration:.85s;--delay:-.61s"></span><span style="--h:79px;--duration:.76s;--delay:-.27s"></span><span style="--h:46px;--duration:.69s;--delay:-.45s"></span><span style="--h:97px;--duration:.82s;--delay:-.17s"></span><span style="--h:59px;--duration:.73s;--delay:-.51s"></span><span style="--h:24px;--duration:.8s;--delay:-.23s"></span><span style="--h:70px;--duration:.71s;--delay:-.37s"></span><span style="--h:44px;--duration:.84s;--delay:-.58s"></span>
+    </div>
+    <div class="source-chips">
+     <span class="source-chip"><b>↗</b> YouTube</span><span class="source-chip"><b>↗</b> Netflix</span><span class="source-chip"><b>↗</b> Teams</span><span class="source-chip"><b>↗</b> Videobestand</span><span class="source-chip"><b>↗</b> Andere apps</span>
+    </div>
+   </div>
+   <div class="story-copy reveal delay-1">
+    <h3>Wat je hoort, kan de app omzetten naar leesbare tekst.</h3>
+    <p>Of het geluid nu uit een browser, videospeler of vergaderapp komt: zolang Windows het afspeelt via de standaard uitvoer, kan Live Ondertitels het oppakken. Je hoeft geen virtuele kabel of extra opnameapparaat in te stellen.</p>
+    <div class="story-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v20M2 12h20"/><circle cx="12" cy="12" r="9"/></svg><span><strong>Handig om te weten:</strong> deze versie ondertitelt pc-systeemgeluid. Een microfoon als aparte geluidsbron selecteren is geen functie van de huidige app.</span></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="section alt">
+ <div class="container caption-section">
+  <div class="caption-stage reveal">
+   <span class="stage-label">De ondertitelbalk</span>
+   <div class="subtitle-window">
+    <div class="caption-head"><span>Live Ondertitels</span><span>Meebewegen met spraak</span></div>
+    <div class="caption-line"><span class="final-word">De woorden die zeker zijn herkend</span></div>
+    <div class="caption-line second"><span class="final-word">blijven gewoon staan. </span><span class="pending-word">Deze woorden zijn nog niet zeker…</span></div>
+    <div class="caption-controls"><span>Wit = definitief</span><span>Grijs = voorlopig</span></div>
+   </div>
+  </div>
+  <div class="split-copy reveal delay-1">
+   <div class="section-label">02 / Lees mee zonder je scherm kwijt te raken</div>
+   <h2>Een eigen ondertitelbalk. Boven op je andere vensters.</h2>
+   <p>De tekst verschijnt in een apart, zwevend venster. Je kunt het met de muis verplaatsen en de tekstgrootte aanpassen. Zo houd je de video of het gesprek gewoon in beeld.</p>
+   <div class="detail-list">
+    <div class="detail"><div class="detail-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/></svg></div><div><h3>Definitieve woorden blijven staan</h3><p>Witte tekst is bevestigd. Grijze tekst is nog voorlopig. Een woord dat definitief is herkend, springt niet steeds terug.</p></div></div>
+    <div class="detail"><div class="detail-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12h16M12 4v16"/><path d="m7 7 10 10M17 7 7 17"/></svg></div><div><h3>Zelf plaatsen en schalen</h3><p>Sleep de ondertitelbalk naar de plek die jij prettig vindt. Kies Klein, Normaal of Groot.</p></div></div>
+    <div class="detail"><div class="detail-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div><h3>Live, niet achteraf</h3><p>De app herkent spraak terwijl het geluid speelt. Je hoeft dus niet eerst een opname te maken of een bestand te uploaden.</p></div></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="section" id="talen">
+ <div class="container">
+  <div class="section-head reveal">
+   <div class="section-label">03 / Taal & vertaling</div>
+   <h2>Jij kiest de taal.<br>Of laat de app dat doen.</h2>
+   <p>Live Ondertitels kan de gesproken taal automatisch herkennen. Weet je welke taal je hoort, dan kun je die ook zelf vastzetten. Dat kan sneller en nauwkeuriger zijn.</p>
+  </div>
+  <div class="language-layout">
+   <article class="language-panel primary-panel reveal">
+    <h3>Spraakherkenning</h3>
+    <p>De taal van de gesproken audio. Automatische herkenning is beschikbaar naast handmatige selectie.</p>
+    <div class="language-tags"><span>Automatisch</span><span>Nederlands</span><span>Engels</span><span>Duits</span><span>Frans</span><span>Spaans</span><span>Italiaans</span><span>Portugees</span><span>Japans</span><span>Koreaans</span><span>Chinees</span><span>Russisch</span><span>Turks</span><span>Arabisch</span><span>Pools</span></div>
+   </article>
+   <article class="language-panel reveal delay-1">
+    <h3>Optioneel vertalen</h3>
+    <p>Laat de herkende spraak direct omzetten naar een andere taal. Kies een doeltaal of zet vertaling uit.</p>
+    <div class="language-tags"><span>Nederlands</span><span>Engels</span><span>Duits</span><span>Frans</span><span>Spaans</span><span>Italiaans</span><span>Portugees</span><span>Japans</span><span>Koreaans</span><span>Chinees</span><span>Russisch</span><span>Turks</span><span>Arabisch</span><span>Pools</span><span>Uit</span></div>
+   </article>
+  </div>
+  <div class="translation-note reveal"><strong>Belangrijk verschil:</strong> spraakherkenning gebeurt lokaal op je pc. Zet je vertaling aan, dan wordt alleen de herkende tekst naar Google Translate gestuurd om die te vertalen. Je audio wordt niet meegestuurd. Vertalen heeft dus internet nodig; zonder vertaling kan de app na het downloaden van een model offline werken.</div>
+ </div>
+</section>
+
+<section class="section alt" id="modellen">
+ <div class="container models-layout">
+  <div class="models-copy reveal">
+   <div class="section-label">04 / Kies je model</div>
+   <h2>Geen vaste stand.<br>Kies wat bij je pc past.</h2>
+   <p>Een kleiner model is lichter en reageert doorgaans sneller. Een groter model kan nauwkeuriger herkennen, maar vraagt meer opslag en rekenkracht. Je kunt modellen vanuit de app downloaden en later weer verwijderen.</p>
+   <p class="tiny-note">De downloadgroottes zijn benaderingen. Het daadwerkelijke RAM-gebruik en de snelheid hangen af van je pc, de audio en het gekozen model.</p>
+  </div>
+  <div class="reveal delay-1">
+   <div class="model-table">
+    <div class="model-head"><span>Model</span><span>Download</span><span></span></div>
+    <div class="model-row"><div><span class="model-name">Snel <span class="model-desc">tiny · zo licht mogelijk</span></span><div class="model-bar"><span style="--w:5%"></span></div></div><span class="model-size">± 75 MB</span><span class="model-tag">Lichtste</span></div>
+    <div class="model-row"><div><span class="model-name">Gebalanceerd <span class="model-desc">base · goede balans</span></span><div class="model-bar"><span style="--w:9%"></span></div></div><span class="model-size">± 145 MB</span><span class="model-tag">Aanbevolen</span></div>
+    <div class="model-row"><div><span class="model-name">Precies <span class="model-desc">small · meer nauwkeurigheid</span></span><div class="model-bar"><span style="--w:30%"></span></div></div><span class="model-size">± 480 MB</span><span class="model-tag">Groter</span></div>
+    <div class="model-row"><div><span class="model-name">Maximaal <span class="model-desc">turbo · zwaarste keuze</span></span><div class="model-bar"><span style="--w:100%"></span></div></div><span class="model-size">± 1,6 GB</span><span class="model-tag">Grootst</span></div>
+    <div class="model-foot">Modellen worden eenmalig gedownload. Voor Engels zijn ook aparte Engelse modelvarianten beschikbaar via Opslag & modellen.</div>
+   </div>
+   <div class="hardware-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"/></svg><span>De app kan op de CPU werken met int8. Als een geschikte NVIDIA-GPU aanwezig is, kan die worden gebruikt voor versnelling. In de app zie je onder andere het actuele RAM-gebruik en de beschikbare opslag.</span></div>
+  </div>
+ </div>
+</section>
+
+<section class="section">
+ <div class="container">
+  <div class="section-head reveal">
+   <div class="section-label">05 / Transcript bewaren</div>
+   <h2>Jij bepaalt wat blijft.</h2>
+   <p>Je kunt de herkende zinnen terugzien, kopiëren of zelf opslaan. Standaard wordt de transcriptie maar kort in het geheugen gehouden — niet automatisch als bestand op je schijf.</p>
+  </div>
+  <div class="history-layout">
+   <article class="history-panel reveal">
+    <h3>Bewaartermijn instellen</h3>
+    <p>Kies hoelang recente zinnen in het werkgeheugen zichtbaar blijven. De standaardinstelling is drie minuten.</p>
+    <div class="time-options"><span>Uit</span><span>1 min</span><span class="active">3 min</span><span>10 min</span><span>30 min</span></div>
+    <p style="font-size:.76rem;margin-top:10px">Je kunt de tekst ook meteen wissen of instellen dat alles verdwijnt zodra je op Stop drukt.</p>
+   </article>
+   <article class="history-panel reveal delay-1">
+    <h3>Zelf exporteren</h3>
+    <p>De transcriptietab bevat knoppen om tekst te kopiëren, handmatig op te slaan of direct te wissen. Een bestand wordt pas gemaakt als jij op Opslaan als… klikt.</p>
+    <div class="export-row">
+     <span class="export-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 4h8l4 4v12H4V4h4Z"/><path d="M8 4v5h8V4M8 15h8"/></svg> .TXT · Tekstbestand</span>
+     <span class="export-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h4"/></svg> .SRT · Ondertitels</span>
+     <span class="export-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg> Kopiëren</span>
+    </div>
+   </article>
+  </div>
+ </div>
+</section>
+
+<section class="section alt" id="privacy">
+ <div class="container privacy-layout">
+  <div class="privacy-intro reveal">
+   <div class="section-label">06 / Privacy, zonder kleine lettertjes</div>
+   <h2>Je audio blijft op je eigen pc.</h2>
+   <p>De spraakherkenning draait lokaal. Live Ondertitels uploadt geen audio, slaat geen geluidsopnamen op en verzamelt geen gebruiksstatistieken.</p>
+  </div>
+  <div class="reveal delay-1">
+   <div class="privacy-points">
+    <div class="privacy-point"><b>Audio</b><p><strong>Blijft op je pc.</strong> Het systeemgeluid wordt in het werkgeheugen verwerkt. Er wordt geen audio opgeslagen.</p></div>
+    <div class="privacy-point"><b>Transcript</b><p><strong>Tijdelijk in RAM.</strong> Zinnen blijven de door jou gekozen tijd in het geheugen. Pas bij jouw exportactie ontstaat een TXT- of SRT-bestand.</p></div>
+    <div class="privacy-point"><b>Vertaling</b><p><strong>Alleen als je die aanzet.</strong> De herkende tekst wordt dan naar een online vertaaldienst gestuurd. De audio niet.</p></div>
+    <div class="privacy-point"><b>Modeldownloads</b><p><strong>Eenmalig downloaden.</strong> Modellen komen van Hugging Face. Die dienst ziet bij het downloaden je IP-adres, zoals bij andere downloads.</p></div>
+    <div class="privacy-point"><b>Op je computer</b><p><strong>Instellingen en modellen.</strong> Die worden lokaal bewaard. Volgens de app-privacyverklaring worden ze bij het verwijderen van de app ook verwijderd.</p></div>
+    <div class="privacy-point"><b>Geen tracking</b><p><strong>Geen account, advertenties of analytics.</strong> De app verzamelt geen gebruiksgegevens.</p></div>
+   </div>
+   <div class="privacy-caveat"><strong>Werken zonder internet:</strong> de eerste download van een spraakmodel vraagt internet. Zodra het model op je pc staat, werkt de spraakherkenning offline. Alleen optionele online vertaling heeft daarna nog een verbinding nodig.</div>
+  </div>
+ </div>
+</section>
+
+<section class="section">
+ <div class="container">
+  <div class="section-head reveal">
+   <div class="section-label">07 / Beginnen</div>
+   <h2>Van installatie naar meelezen.</h2>
+   <p>Je hebt geen account of abonnement nodig. Het gekozen spraakmodel wordt bij de eerste keer starten eenmalig opgehaald.</p>
+  </div>
+  <div class="steps">
+   <article class="step reveal"><span class="step-number">01</span><h3>Download en installeer</h3><p>Haal de Windows-installer uit de officiële GitHub Releases en doorloop de installatie.</p></article>
+   <article class="step reveal delay-1"><span class="step-number">02</span><h3>Kies taal en model</h3><p>Laat de gesproken taal herkennen of kies die zelf. Selecteer een model dat past bij je pc.</p></article>
+   <article class="step reveal delay-2"><span class="step-number">03</span><h3>Start de ondertitels</h3><p>Start de herkenning. De zwevende ondertitelbalk verschijnt zodra er spraak wordt herkend.</p></article>
+  </div>
+ </div>
+</section>
+
+<section class="section" style="padding-top:35px">
+ <div class="container">
+  <div class="section-head reveal">
+   <div class="section-label">08 / Veelgestelde vragen</div>
+   <h2>Even praktisch.</h2>
+  </div>
+  <div class="faq reveal">
+   <details><summary>Werkt Live Ondertitels met YouTube, Netflix en Teams?</summary><p>De app ondertitelt het geluid dat Windows via de standaard audio-uitvoer afspeelt. Daardoor werkt het met browsers, videospelers, vergaderapps en andere programma's die geluid afspelen. De app is niet gekoppeld aan één specifieke dienst.</p></details>
+   <details><summary>Werkt het ook met mijn koptelefoon?</summary><p>Ja. Live Ondertitels gebruikt Windows-systeemgeluid via WASAPI loopback. Het geluid hoeft niet uit speakers te komen. Het moet wel via de standaard Windows-audio-uitvoer worden afgespeeld.</p></details>
+   <details><summary>Kan ik ook mijn microfoon ondertitelen?</summary><p>De huidige versie neemt het systeemgeluid van de pc als bron. Een microfoon als afzonderlijke invoerbron kiezen, is op dit moment geen functie van de app.</p></details>
+   <details><summary>Gaat mijn audio naar Google of een andere server?</summary><p>Nee. De audio wordt lokaal verwerkt en verlaat je pc niet. Alleen als je optionele vertaling inschakelt, wordt de herkende tekst online vertaald. De audio zelf wordt niet verstuurd.</p></details>
+   <details><summary>Heb ik altijd een internetverbinding nodig?</summary><p>Alleen om een spraakmodel de eerste keer te downloaden en wanneer je online vertaling gebruikt. Als het model eenmaal op je pc staat, kan de spraakherkenning offline werken.</p></details>
+   <details><summary>Welk model moet ik kiezen?</summary><p>Begin eventueel met base (Gebalanceerd, ongeveer 145 MB). tiny is kleiner en sneller, small kan nauwkeuriger zijn en turbo is het grootste model. Hoe snel en nauwkeurig het werkt, hangt ook af van je computer en de audio.</p></details>
+   <details><summary>Hoe lang bewaart de app mijn transcript?</summary><p>Je kiest Uit, 1, 3, 10 of 30 minuten. Standaard is dat 3 minuten. De tekst staat tijdelijk in het geheugen; je kunt die zelf kopiëren of opslaan als .txt of .srt.</p></details>
+   <details><summary>Wat als Windows de installer blokkeert?</summary><p>Windows kan bij een nieuwe of niet door Microsoft ondertekende app een beveiligingswaarschuwing tonen. Smart App Control kan de huidige GitHub-installer blokkeren. Schakel Smart App Control of andere Windows-beveiliging niet uit om de app te starten. Gebruik alleen officiële releases en wacht op een officieel ondertekende distributie als je pc de installer blokkeert.</p></details>
+   <details><summary>Is de app echt gratis?</summary><p>Ja. De app is gratis en open source onder de MIT-licentie. Er is geen account, abonnement of advertentiemodel.</p></details>
+  </div>
+ </div>
+</section>
+
+<section class="section" id="download" style="padding-top:50px">
+ <div class="container">
+  <div class="download-panel reveal">
+   <div class="download-inner">
+    <div>
+     <div class="eyebrow"><span class="live-led"></span> Live Ondertitels voor Windows</div>
+     <h2>Lees mee met je pc.</h2>
+     <p>Gratis live ondertiteling voor het systeemgeluid van Windows. Lokaal verwerkt, instelbaar en open source.</p>
+    </div>
+    <div class="download-actions">
+     <a class="btn primary" href="https://github.com/adminmossel/live-subtitles-less-RAM/releases/latest" target="_blank" rel="noopener">Naar de nieuwste release <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg></a>
+     <a class="btn secondary" href="https://github.com/adminmossel/live-subtitles-less-RAM" target="_blank" rel="noopener">Bekijk de broncode <span aria-hidden="true">↗</span></a>
+    </div>
+   </div>
+   <div class="release-note"><strong>Over Windows-beveiliging:</strong> de huidige GitHub-installer is nog niet via de Microsoft Store gepubliceerd en is niet Store-ondertekend. Op sommige Windows 11-pc's kan Smart App Control de installer daarom blokkeren. Schakel die beveiliging niet uit. Gebruik alleen de officiële releasepagina en wacht op een officieel ondertekende versie als Windows de installatie tegenhoudt.</div>
+  </div>
+ </div>
+</section>
 </main>
-<footer class="container footer"><div class="footerleft"><img src="https://raw.githubusercontent.com/adminmossel/live-subtitles-less-RAM/main/icon.png" alt=""><span>© 2026 Live Ondertitels</span></div><span>Open source · <a href="https://github.com/adminmossel/live-subtitles-less-RAM">GitHub-project</a></span></footer>
-</body></html>
+<footer class="container footer">
+ <div class="footer-brand"><img src="https://raw.githubusercontent.com/adminmossel/live-subtitles-less-RAM/main/icon.png" alt=""><span>© 2026 Live Ondertitels · Gratis & open source (MIT)</span></div>
+ <div class="footer-links">
+  <a href="https://github.com/adminmossel/live-subtitles-less-RAM" target="_blank" rel="noopener">GitHub</a>
+  <a href="https://github.com/adminmossel/live-subtitles-less-RAM/releases/latest" target="_blank" rel="noopener">Releases</a>
+  <a href="https://github.com/adminmossel/live-subtitles-less-RAM/blob/main/README.md" target="_blank" rel="noopener">Handleiding</a>
+  <a href="https://github.com/adminmossel/live-subtitles-less-RAM/blob/main/PRIVACY.md" target="_blank" rel="noopener">Privacyverklaring</a>
+  <a href="https://github.com/adminmossel/live-subtitles-less-RAM/blob/main/LICENSE" target="_blank" rel="noopener">MIT-licentie</a>
+ </div>
+</footer>
+<script>
+document.documentElement.classList.remove('no-js');
+document.documentElement.classList.add('js');
+
+const menuButton = document.querySelector('.menu-toggle');
+const nav = document.querySelector('.navlinks');
+if (menuButton && nav) {
+ menuButton.addEventListener('click', () => {
+  const open = nav.classList.toggle('open');
+  menuButton.setAttribute('aria-expanded', String(open));
+  menuButton.setAttribute('aria-label', open ? 'Menu sluiten' : 'Menu openen');
+ });
+ nav.querySelectorAll('a').forEach(link => link.addEventListener('click', () => {
+  nav.classList.remove('open');
+  menuButton.setAttribute('aria-expanded', 'false');
+  menuButton.setAttribute('aria-label', 'Menu openen');
+ }));
+}
+
+const revealItems = document.querySelectorAll('.reveal');
+if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+ const observer = new IntersectionObserver((entries, obs) => {
+  entries.forEach(entry => {
+   if (entry.isIntersecting) {
+    entry.target.classList.add('is-visible');
+    obs.unobserve(entry.target);
+   }
+  });
+ }, {threshold: 0.12, rootMargin: '0px 0px -35px 0px'});
+ revealItems.forEach(item => observer.observe(item));
+} else {
+ revealItems.forEach(item => item.classList.add('is-visible'));
+}
+</script>
+</body>
+</html>
