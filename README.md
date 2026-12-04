@@ -18,8 +18,23 @@ Werkt met alles wat je pc afspeelt: YouTube, Netflix, Teams, een video op je sch
 ## Wat kan het
 - Automatische taalherkenning of kies zelf je taal. Vertalen is optioneel.
 - Witte tekst is definitief en springt niet terug. Grijze tekst is nog onzeker.
-- Transcript van de laatste 1 tot 30 minuten, alleen in het geheugen. Kopieer of sla op als .txt of .srt wanneer jij dat wilt.
+- Transcript van de laatste 1 tot 30 minuten (of de hele sessie), alleen in het geheugen. Kopieer of sla op als .txt of .srt wanneer jij dat wilt.
 - Laat zien hoeveel opslag en RAM het gebruikt. Modellen verwijderen kan met één klik.
+
+### Nieuw in 1.1
+- **Taalkeuze bij eerste start:** Nederlands of English; later te wijzigen bij Instellingen.
+- **Nieuwe interface** met zijbalk: Live, Uiterlijk, Transcript, Samenvatting, Opslag & modellen, Instellingen.
+- **Zwevende ondertitelbalk** boven andere programma's, met instelbare grootte, positie en kleuren. Optioneel *vergrendelen*, zodat muisklikken erdoorheen gaan.
+- **Ondertitelontwerper:** lettertype, grootte, vet, tekstkleur, achtergrond, doorzichtigheid (of alleen tekst), breedte, aantal regels, uitlijning en snelle stijlen. Met "Toon test op scherm" zie je direct het echte resultaat.
+- **Live vertalen in twee richtingen** (bijvoorbeeld Nederlands ⇄ Engels): de taal wordt per zin herkend en naar de andere taal vertaald. Of één richting met een ⇄-knop om de talen om te wisselen.
+- **Sprekerherkenning (experimenteel):** "Spreker 1", "Spreker 2"… op basis van toonhoogte en stemkleur, zonder extra model. Werkt het best bij 2 tot 3 duidelijk verschillende stemmen die niet door elkaar praten; bij bijna gelijke stemmen kan het fout gaan.
+- **Slim transcript:** zoeken (gevonden woorden gemarkeerd), belangrijke zinnen markeren met ★ (die blijven bewaard), alles of alleen gemarkeerd kopiëren, opslaan met sprekers.
+- **Automatische audiobron:** de app luistert naar pc-geluid én microfoon en gebruikt de bron met geluid. De laatst gebruikte bron wordt onthouden. Of kies zelf.
+- **Automatische samenvatting en actiepunten** na een gesprek. Lokaal en zonder AI-model: de belangrijkste zinnen worden gekozen en taken worden herkend aan signaalwoorden ("we moeten", "ik ga", "can you", "deadline"). Dit is een hulpmiddel, geen perfecte samenvatting.
+- **Sneltoetsen** (overal in Windows): `Ctrl+Alt+S` start/stop, `Ctrl+Alt+P` pauzeren, `Ctrl+Alt+H` verbergen, `Ctrl+Alt+L` vergrendelen. Zelf aanpasbaar.
+- **RAM-besparing:** Normaal, Zuinig of Extra zuinig (minder threads, kortere buffer en het model gaat na 3 min stilte uit het geheugen). De grootste besparing blijft de modelkeuze.
+
+**Let op bij games:** de balk blijft boven games die in *venster* of *randloos venster* draaien. Bij *exclusief volledig scherm* kan Windows geen venster van een ander programma erboven tonen.
 
 ## Privacy
 Alles gebeurt op je eigen pc. Zie [PRIVACY.md](PRIVACY.md).
@@ -30,7 +45,9 @@ pip install --no-deps faster-whisper tokenizers
 pip install -r requirements.txt -r requirements-build.txt
 python app.py              # direct starten
 python app.py --selftest   # controleer alle onderdelen
+python -m unittest discover -s tests -v   # tests (geen microfoon of scherm nodig)
 ./packaging/build.ps1      # bouw de installeerbare versie (Windows)
+./packaging/build-msix.ps1 -Version 1.1.0.0   # bouw de MSIX voor de Microsoft Store (Windows + SDK)
 ```
 De release wordt automatisch gebouwd door GitHub Actions bij het pushen van een tag `v*`.
 

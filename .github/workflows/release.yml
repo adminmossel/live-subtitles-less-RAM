@@ -31,6 +31,10 @@ jobs:
           pip install -r requirements.txt
           pip install -r requirements-build.txt
 
+      - name: Run tests
+        shell: pwsh
+        run: python -m unittest discover -s tests -v
+
       - name: Install Inno Setup
         shell: pwsh
         run: choco install innosetup --yes --no-progress

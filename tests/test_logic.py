@@ -1,0 +1,177 @@
+"""Tests voor de logica zonder scherm of audio-apparaten. Uitvoeren: python -m unittest discover -s tests -v"""
+import os, sys, time, tempfile, json, unittest
+from pathlib import Path
+os.environ['APPDATA'] = tempfile.mkdtemp(); os.environ['LOCALAPPDATA'] = tempfile.mkdtemp()
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import numpy as np
+import audio_select, hotkeys, insights, speakers, i18n
+
+SR = 16000
+def voice(f0, secs=2.0, formant=1.0):
+    x = np.arange(int(SR * secs)) / SR
+    return (sum(np.sin(2 * np.pi * f0 * k * x) / k ** formant for k in range(1, 14)) * 0.05).astype(np.float32)
+def E(text, spk=None, mark=False, wall=None): return dict(text=text, spk=spk, mark=mark, wall=wall or time.time(), tr=None, lang='en')
+
+
+class Speakers(unittest.TestCase):
+    def test_two_voices_separated(self):
+        d = speakers.Diarizer(3)
+        seq = [d.assign(voice(110)), d.assign(voice(110)), d.assign(voice(240)), d.assign(voice(240)), d.assign(voice(110))]
+        self.assertEqual(seq[0], seq[1]); self.assertEqual(seq[2], seq[3]); self.assertNotEqual(seq[1], seq[2]); self.assertEqual(seq[4], seq[0])
+        self.assertEqual(d.count, 2)
+    def test_same_voice_stays_one_speaker(self):
+        d = speakers.Diarizer(3)
+        for f in (118, 122, 120, 116, 124): d.assign(voice(f))
+        self.assertEqual(d.count, 1)
+    def test_silence_and_noise_do_not_create_speakers(self):
+        d = speakers.Diarizer(3)
+        self.assertIsNone(d.assign(np.zeros(SR * 2, np.float32)))
+        self.assertIsNone(d.assign((np.random.RandomState(1).randn(SR * 2) * 0.0005).astype(np.float32)))
+        self.assertEqual(d.count, 0)
+    def test_max_speakers_respected(self):
+        d = speakers.Diarizer(2)
+        for f in (100, 100, 200, 200, 400, 400, 150, 150): d.assign(voice(f))
+        self.assertLessEqual(d.count, 2)
+    def test_pitch_octave_accuracy(self):
+        for f in (100, 150, 220, 300):
+            p = speakers._pitch(voice(f)); self.assertIsNotNone(p); self.assertAlmostEqual(p / f, 1.0, delta=0.05)
+
+
+class Insights(unittest.TestCase):
+    def test_search_all_terms_case_insensitive(self):
+        es = [E('Het BUDGET is klaar'), E('Morgen vergadering'), E('Budget en vergadering')]
+        self.assertEqual(len(insights.search(es, 'budget')), 2)
+        self.assertEqual(len(insights.search(es, 'budget vergadering')), 1)
+        self.assertEqual(len(insights.search(es, '')), 3)
+    def test_action_items_dutch_and_english(self):
+        es = [E('We moeten de offerte vrijdag versturen'), E('Het weer is mooi vandaag'), E('Can you send me the file please'), E("I'll call the client tomorrow"), E('ok')]
+        got = [e['text'] for e in insights.action_items(es)]
+        self.assertEqual(len(got), 3); self.assertNotIn('Het weer is mooi vandaag', got)
+    def test_summary_includes_marked_and_keeps_order(self):
+        es = [E(f'Dit is zin nummer {i} over de planning van het project') for i in range(10)]
+        es[7]['mark'] = True; es[7]['text'] = 'Dit is een heel andere maar gemarkeerde zin hier'
+        out = insights.summarize(es, 5)
+        self.assertIn(es[7], out); self.assertEqual(out, sorted(out, key=es.index)); self.assertLessEqual(len(out), 5)
+    def test_summary_text_has_sections(self):
+        labels = {k: k for k in ('summary', 'actions', 'marked', 'none', 'topics', 'duration')}; labels['title'] = 'T {date}'; labels['duration'] = '{n}/{m}'
+        txt = insights.build_summary_text([E('We moeten dit snel regelen vandaag nog', 0)] * 3, labels)
+        self.assertIn('SUMMARY', txt); self.assertIn('ACTIONS', txt); self.assertIn('Spreker 1', txt)
+        self.assertEqual(insights.build_summary_text([], labels), 'none\n')
+
+
+class Hotkeys(unittest.TestCase):
+    def test_parse_and_normalize(self):
+        self.assertEqual(hotkeys.parse('Ctrl+Alt+S'), (0x3, ord('S')))
+        self.assertEqual(hotkeys.normalize('ctrl + shift + f5'), 'Ctrl+Shift+F5')
+        self.assertEqual(hotkeys.normalize('alt+space'), 'Alt+Space')
+    def test_invalid(self):
+        for bad in ('S', 'Ctrl', 'Ctrl+', 'Ctrl+Alt', 'Ctrl+AB', 'Ctrl+S+D', '', 'Ctrl+F13'):
+            with self.assertRaises(ValueError, msg=bad): hotkeys.parse(bad)
+    def test_defaults_valid_and_unique(self):
+        parsed = [hotkeys.parse(v) for v in hotkeys.DEFAULTS.values()]; self.assertEqual(len(set(parsed)), len(parsed))
+    def test_manager_reports_unsupported_off_windows(self):
+        if os.name == 'nt': self.skipTest('alleen buiten Windows')
+        r = hotkeys.HotkeyManager(lambda a: None).start({'toggle': 'Ctrl+Alt+S', 'bad': 'x'})
+        self.assertEqual(r, {'toggle': 'unsupported', 'bad': 'invalid'})
+
+
+class AutoSelector(unittest.TestCase):
+    def setUp(self):
+        self.t = [0.0]; self.out = []; self.sw = []
+        self.s = audio_select.AutoSelector(lambda a: self.out.append(float(a[0])), 'system', on_switch=self.sw.append, clock=lambda: self.t[0])
+    def loud(self, v=0.1): return np.full(800, v, np.float32)
+    def quiet(self): return np.zeros(800, np.float32)
+    def test_mic_used_when_system_silent(self):
+        self.s.feed('system', self.quiet()); self.s.feed('mic', self.loud(0.2))
+        self.assertEqual(self.s.active, 'mic'); self.assertEqual(self.sw, ['mic']); self.assertIn(0.2, [round(x, 1) for x in self.out])
+    def test_system_keeps_priority_while_it_has_sound(self):
+        self.s.feed('system', self.loud()); self.t[0] += 0.5; self.s.feed('mic', self.loud(0.3)); self.s.feed('system', self.loud())
+        self.assertEqual(self.s.active, 'system'); self.assertEqual(self.sw, [])
+    def test_switch_back_to_system_when_it_returns(self):
+        self.s.feed('mic', self.loud()); self.assertEqual(self.s.active, 'mic')
+        self.t[0] += 3; self.s.feed('system', self.loud()); self.assertEqual(self.s.active, 'system')
+    def test_no_flapping_when_both_short_pauses(self):
+        self.s.feed('system', self.loud()); self.t[0] += 1.0; self.s.feed('mic', self.loud()); self.assertEqual(self.s.active, 'system')
+    def test_inactive_audio_not_forwarded(self):
+        self.s.feed('system', self.loud(0.1)); self.out.clear(); self.s.feed('mic', self.quiet()); self.assertEqual(self.out, [])
+
+
+class I18n(unittest.TestCase):
+    def test_same_keys_and_placeholders(self):
+        import string
+        self.assertEqual(set(i18n.NL), set(i18n.EN)); f = string.Formatter()
+        for k in i18n.NL:
+            self.assertEqual({x[1] for x in f.parse(i18n.NL[k]) if x[1]}, {x[1] for x in f.parse(i18n.EN[k]) if x[1]}, k)
+    def test_all_keys_used_by_app_exist(self):
+        import re
+        src = (Path(__file__).resolve().parent.parent / 'app.py').read_text('utf-8')
+        for k in set(re.findall(r"\bt\(['\"]([A-Za-z0-9_.]+)['\"]", src)):
+            if k.endswith(('.', '_')): continue
+            self.assertIn(k, i18n.NL, k); self.assertIn(k, i18n.EN, k)
+    def test_switching_language(self):
+        i18n.set_lang('en'); self.assertEqual(i18n.t('spk.fmt', n=2), 'Speaker 2'); self.assertEqual(i18n.lang_name('nl'), 'Dutch')
+        i18n.set_lang('nl'); self.assertEqual(i18n.t('spk.fmt', n=2), 'Spreker 2'); self.assertEqual(i18n.lang_name('nl'), 'Nederlands')
+
+
+class AppCore(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import app; cls.app = app
+    def test_old_config_is_migrated(self):
+        p = Path(tempfile.mkdtemp()) / 'c.json'
+        p.write_text(json.dumps({'source': 'Nederlands', 'target': 'Engels', 'model': 'small', 'size': 'Groot', 'keep': 10, 'cx': 100, 'by': 900, 'wipe_on_stop': True}))
+        c = self.app.load_cfg(p)
+        self.assertEqual((c['src_lang'], c['tgt_lang'], c['model'], c['keep'], c['cx'], c['by'], c['wipe_on_stop']), ('nl', 'en', 'small', 10, 100, 900, True))
+        self.assertEqual(c['font_size'], int(38 * 0.7)); self.assertIsNone(c['ui_lang'])          # eerste keer: taal nog kiezen
+    def test_broken_config_falls_back_to_defaults(self):
+        p = Path(tempfile.mkdtemp()) / 'c.json'; p.write_text('{kapot')
+        self.assertEqual(self.app.load_cfg(p)['model'], 'base')
+        p.write_text(json.dumps({'opacity': 9, 'font_size': 'x', 'fg': 'rood', 'hotkeys': {'toggle': 5}, 'keep': 77}))
+        c = self.app.load_cfg(p); self.assertEqual((c['opacity'], c['fg'], c['keep']), (1.0, '#ffffff', 3)); self.assertEqual(c['hotkeys']['toggle'], 'Ctrl+Alt+S')
+    def test_export_keeps_old_format_and_adds_speakers(self):
+        es = [dict(t0=1.0, t1=2.0, wall=1e9, text='Hallo', tr=None), dict(t0=3.0, t1=4.0, wall=1e9 + 3, text='Hoi', tr='Hi', spk=1, mark=True)]
+        txt = self.app.build_txt(es); self.assertIn('Hallo', txt); self.assertIn('★ Spreker 2: Hoi', txt); self.assertIn('↳ Hi', txt)
+        self.assertEqual(self.app.build_txt(es, only_marked=True).count('Hallo'), 0)
+        srt = self.app.build_srt(es); self.assertIn('00:00:00,000 -->', srt); self.assertIn('Spreker 2: Hoi', srt)
+    def test_ram_profiles(self):
+        R = self.app.RAM_MODES; self.assertGreater(R['normal']['max_buf'], R['eco']['max_buf']); self.assertGreater(R['eco']['max_buf'], R['max']['max_buf'])
+        self.assertEqual((R['normal']['idle'], R['eco']['idle']), (0, 0)); self.assertGreater(R['max']['idle'], 0)
+
+
+class RecognizerFlow(unittest.TestCase):
+    """Pauze, model-uit-bij-stilte en terugladen, met een nepmodel (geen echt model nodig)."""
+    def make(self, profile=None, loader=None):
+        import app
+        class W: 
+            def __init__(s, a, b, w): s.start, s.end, s.word, s.probability = a, b, w, 1.0
+        class Seg:
+            def __init__(s): s.no_speech_prob = 0.0; s.avg_logprob = -0.1; s.words = [W(0.0, 0.4, ' hello'), W(0.4, 0.8, ' world.')]
+        class Info: all_language_probs = [('en', 0.99)]
+        class Model:
+            def transcribe(s, audio, **kw): return iter([Seg()]), Info()
+        self.msgs = []
+        return app.Recognizer(Model(), 'CPU', 'en', self.msgs.append, profile=profile, loader=loader)
+    def test_paused_ignores_audio(self):
+        r = self.make(); r.paused = True; r.feed(voice(150, 0.5)); self.assertEqual(r.total, 0)
+        r.paused = False; r.feed(voice(150, 0.5)); self.assertGreater(r.total, 0)
+    def test_unload_and_reload(self):
+        import app
+        loads = []
+        prof = dict(app.RAM_MODES['max'], idle=1)
+        cls = None
+        def loader(): loads.append(1); return cls(), 'CPU'
+        r = self.make(prof, loader); cls = r.model.__class__
+        r.feed(voice(150, 1.0)); r.feed(np.zeros(SR * 2, np.float32))
+        r.start(); t0 = time.time()
+        while r.model is not None and time.time() - t0 < 6: time.sleep(0.1)
+        self.assertIsNone(r.model, 'model niet uit geheugen gehaald')
+        r.feed(voice(150, 1.5)); t0 = time.time()
+        while not loads and time.time() - t0 < 8: time.sleep(0.1)
+        r.running = False
+        self.assertTrue(loads, 'model niet teruggeladen bij spraak')
+    def test_emitted_words_carry_speaker_slot(self):
+        r = self.make(); r._send([(0, .4, 'hi')], [], 10, 1.0, spk=1)
+        self.assertEqual(self.msgs[-1][0], 'words'); self.assertEqual(self.msgs[-1][-1], 1)
+
+
+if __name__ == '__main__': unittest.main()

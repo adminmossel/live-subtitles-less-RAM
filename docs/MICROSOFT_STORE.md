@@ -30,7 +30,7 @@ Deze waarden zijn geen zelfgekozen namen: ze moeten exact overeenkomen met Partn
 Op een Windows-pc met Python/build dependencies en de Windows 10/11 SDK:
 
 ```powershell
-./packaging/build-msix.ps1 -Version 1.0.0.0
+./packaging/build-msix.ps1 -Version 1.1.0.0
 ```
 
 Het pakket verschijnt in `dist/msix/`. Het script bouwt eerst de bestaande PyInstaller-app, maakt de MSIX-afbeeldingsbestanden, vult het manifest in en voert MakeAppx-validatie uit.
@@ -39,7 +39,7 @@ Het pakket wordt **niet lokaal ondertekend**. Voor een MSIX die via de Microsoft
 
 ## Technische aandachtspunten om te testen
 
-De applicatie is een klassieke Windows-desktopapp (Tkinter/PyInstaller) en gebruikt WASAPI-loopback voor systeemaudio. Daarom declareert het manifest `runFullTrust`. `internetClient` is nodig voor de optionele downloads van spraakmodellen en vertaling.
+De applicatie is een klassieke Windows-desktopapp (Tkinter/PyInstaller) en gebruikt WASAPI-loopback voor systeemaudio. Daarom declareert het manifest `runFullTrust`. `internetClient` is nodig voor de optionele downloads van spraakmodellen en vertaling. Sinds versie 1.1 declareert het manifest ook `microphone` (DeviceCapability), omdat de app optioneel de microfoon gebruikt (audiobron Automatisch of Microfoon). De Store-listing en privacyverklaring moeten dat noemen. De package-identiteit (Name, Publisher) is daarbij niet gewijzigd.
 
 De volgende zaken moeten op een echte Windows-installatie uit de Store worden gecontroleerd:
 
@@ -50,6 +50,10 @@ De volgende zaken moeten op een echte Windows-installatie uit de Store worden ge
 5. Kopiëren en opslaan van transcripties werkt.
 6. Optionele vertaling werkt en de privacyverklaring beschrijft dat tekst naar een externe vertaaldienst gaat.
 7. Updaten vanuit de Store behoudt instellingen en modellen.
+8. (1.1) Microfoon: bij audiobron Microfoon of Automatisch wordt de microfoon gevonden en Windows vraagt (indien nodig) toestemming.
+9. (1.1) Sneltoetsen werken ook als een ander programma de focus heeft.
+10. (1.1) De zwevende balk blijft boven een game in venster/randloos beeld en met "Vergrendelen" gaan klikken erdoorheen.
+11. (1.1) Bij een update van een oudere versie blijven de oude instellingen werken (taalnamen worden omgezet naar taalcodes) en verschijnt eenmalig de taalkeuze.
 
 ## Bewuste grenzen
 
