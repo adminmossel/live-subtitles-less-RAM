@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080d18">
+  <meta name="description" content="Live Subtitles zet gesproken audio op je Windows-pc direct om in ondertitels. Gratis, lokaal en privé.">
+  <title>Live Subtitles — Mis geen woord</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #080d18;
+      --surface: #101a2b;
+      --surface-2: #142238;
+      --line: rgba(165, 190, 224, .15);
+      --text: #f4f7fc;
+      --muted: #9eacc2;
+      --mint: #78f0cf;
+      --blue: #8db8ff;
+      --purple: #b6a2ff;
+      --radius: 22px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 90px; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 75% 4%, rgba(68, 105, 178, .2), transparent 34rem),
+        radial-gradient(ellipse at 5% 38%, rgba(58, 174, 151, .09), transparent 32rem),
+        var(--bg);
+      font: 16px/1.65 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; }
+    .wrap { width: min(1120px, calc(100% - 44px)); margin-inline: auto; }
+    .topbar {
+      position: sticky; top: 0; z-index: 5;
+      border-bottom: 1px solid rgba(165,190,224,.1);
+      background: rgba(8,13,24,.78);
+      backdrop-filter: blur(18px);
+    }
+    .top { min-height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+    .brand { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; font-weight: 780; letter-spacing: -.3px; }
+    .logo {
+      width: 40px; height: 40px; display: grid; place-items: center; border-radius: 13px;
+      color: #07131b; font-size: 13px; font-weight: 950; letter-spacing: -1px;
+      background: linear-gradient(140deg, var(--mint), var(--blue));
+      box-shadow: 0 7px 25px rgba(120,240,207,.18);
+    }
+    .nav { display: flex; align-items: center; gap: 28px; color: var(--muted); font-size: 14px; }
+    .nav a { text-decoration: none; transition: color .2s; }
+    .nav a:hover { color: var(--text); }
+    .nav .nav-cta { color: var(--text); border: 1px solid var(--line); padding: 9px 14px; border-radius: 11px; }
+    .hero { display: grid; grid-template-columns: 1.02fr .98fr; gap: 64px; align-items: center; padding: 104px 0 94px; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 9px; color: var(--mint);
+      font-size: 12px; font-weight: 800; letter-spacing: 1.65px; text-transform: uppercase;
+    }
+    .eyebrow:before { content: ""; width: 22px; height: 1px; background: var(--mint); }
+    h1 { margin: 20px 0 22px; max-width: 650px; font-size: clamp(48px, 6.7vw, 78px); line-height: .99; letter-spacing: -4.8px; }
+    h1 .gradient { color: transparent; background: linear-gradient(100deg, var(--mint), var(--blue) 65%, var(--purple)); background-clip: text; -webkit-background-clip: text; }
+    .intro { max-width: 540px; color: var(--muted); font-size: 18px; line-height: 1.8; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      min-height: 49px; padding: 0 19px; border: 1px solid var(--line); border-radius: 13px;
+      text-decoration: none; font-size: 14px; font-weight: 750; transition: transform .2s, border-color .2s, background .2s;
+    }
+    .btn:hover { transform: translateY(-2px); border-color: rgba(120,240,207,.5); }
+    .primary { color: #07151a; background: linear-gradient(110deg, var(--mint), #a4e9e9); border-color: transparent; box-shadow: 0 10px 30px rgba(120,240,207,.13); }
+    .secondary { background: rgba(255,255,255,.035); }
+    .fine { margin-top: 18px; color: #8292aa; font-size: 12px; }
+    .fine span { padding: 0 7px; color: #53647d; }
+    .demo-wrap { position: relative; }
+    .glow { position: absolute; inset: 12% 4%; background: linear-gradient(135deg, rgba(120,240,207,.19), rgba(141,184,255,.2)); filter: blur(55px); opacity: .8; }
+    .demo {
+      position: relative; overflow: hidden; padding: 19px; border: 1px solid rgba(173,198,231,.23);
+      border-radius: 24px; background: linear-gradient(145deg, rgba(23,39,62,.97), rgba(12,21,36,.98));
+      box-shadow: 0 35px 100px rgba(0,0,0,.42), inset 0 1px rgba(255,255,255,.06);
+      transform: perspective(1000px) rotateY(-5deg) rotateX(2deg);
+    }
+    .demo-head { display: flex; align-items: center; gap: 8px; padding: 2px 2px 18px; border-bottom: 1px solid var(--line); }
+    .win-dot { width: 8px; height: 8px; border-radius: 50%; background: #61718a; }
+    .demo-name { margin-left: 7px; color: #c5d1e2; font-size: 11px; font-weight: 700; }
+    .live { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; color: var(--mint); font-size: 10px; font-weight: 850; letter-spacing: 1.1px; }
+    .live:before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 12px var(--mint); }
+    .demo-content { padding: 27px 12px 23px; }
+    .demo-label { color: #7f91ac; font-size: 10px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; }
+    .caption { margin-top: 13px; font-size: clamp(20px, 2.5vw, 27px); font-weight: 680; line-height: 1.45; letter-spacing: -.8px; }
+    .caption.muted { margin-top: 17px; color: #a7b6cb; font-size: clamp(16px, 2vw, 20px); font-weight: 520; }
+    .cursor { display: inline-block; width: 2px; height: 1em; margin-left: 3px; vertical-align: -.1em; background: var(--mint); }
+    .demo-foot { display: flex; justify-content: space-between; gap: 12px; padding: 14px 5px 2px; border-top: 1px solid var(--line); color: #91a1b8; font-size: 10px; }
+    .demo-foot span:first-child:before { content: "●"; color: var(--mint); margin-right: 7px; }
+    .trust-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px 34px; padding: 22px 0 27px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: #b1bfd2; font-size: 13px; }
+    .trust-row span { display: inline-flex; align-items: center; gap: 9px; }
+    .trust-row b { color: var(--mint); font-size: 15px; }
+    section { padding: 94px 0; }
+    .section-head { max-width: 680px; margin: 0 auto 43px; text-align: center; }
+    .kicker { color: var(--mint); font-size: 11px; font-weight: 850; letter-spacing: 1.7px; text-transform: uppercase; }
+    h2 { margin: 11px 0 12px; font-size: clamp(30px, 4vw, 43px); line-height: 1.15; letter-spacing: -1.8px; }
+    .section-head p { margin: 0; color: var(--muted); font-size: 16px; }
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+    .card {
+      min-height: 205px; padding: 25px; border: 1px solid var(--line); border-radius: 19px;
+      background: linear-gradient(145deg, rgba(20,34,55,.82), rgba(13,23,39,.88));
+      transition: transform .22s, border-color .22s, background .22s;
+    }
+    .card:hover { transform: translateY(-4px); border-color: rgba(120,240,207,.35); background: linear-gradient(145deg, rgba(25,46,68,.95), rgba(13,23,39,.95)); }
+    .icon { width: 43px; height: 43px; display: grid; place-items: center; border: 1px solid rgba(120,240,207,.18); border-radius: 13px; background: rgba(120,240,207,.07); font-size: 20px; }
+    .card h3 { margin: 17px 0 7px; font-size: 16px; letter-spacing: -.25px; }
+    .card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.75; }
+    .privacy-section { padding-top: 12px; }
+    .privacy {
+      position: relative; overflow: hidden; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 35px;
+      padding: 42px; border: 1px solid rgba(120,240,207,.22); border-radius: 25px;
+      background: radial-gradient(ellipse at 90% 50%, rgba(120,240,207,.12), transparent 42%), linear-gradient(120deg, #14253a, #101b2d);
+    }
+    .privacy h2 { margin-top: 0; font-size: 30px; }
+    .privacy p { max-width: 690px; margin: 0; color: var(--muted); font-size: 14px; }
+    .privacy .btn { white-space: nowrap; }
+    footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 15px; margin-top: 80px; padding: 27px 0 34px; border-top: 1px solid var(--line); color: #8493a9; font-size: 12px; }
+    footer a { text-decoration: none; }
+    footer a:hover { color: var(--text); }
+    @media (max-width: 800px) {
+      .hero { grid-template-columns: 1fr; gap: 45px; padding: 75px 0 70px; }
+      .demo { transform: none; }
+      .cards { grid-template-columns: repeat(2, 1fr); }
+      .privacy { grid-template-columns: 1fr; padding: 32px; }
+      .privacy .btn { justify-self: start; }
+    }
+    @media (max-width: 540px) {
+      .wrap { width: min(100% - 32px, 1120px); }
+      .top { min-height: 68px; }
+      .nav { gap: 14px; font-size: 12px; }
+      .nav a:first-child { display: none; }
+      .nav .nav-cta { padding: 8px 10px; }
+      h1 { font-size: clamp(46px, 13vw, 64px); letter-spacing: -3.2px; }
+      .intro { font-size: 16px; }
+      section { padding: 70px 0; }
+      .cards { grid-template-columns: 1fr; }
+      .card { min-height: 0; }
+      .trust-row { justify-content: flex-start; gap: 12px 20px; font-size: 12px; }
+      .privacy { padding: 25px; }
+      footer { margin-top: 55px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap top">
+      <a class="brand" href="#" aria-label="Live Subtitles home"><span class="logo">LS</span><span>Live Subtitles</span></a>
+      <nav class="nav" aria-label="Hoofdnavigatie">
+        <a href="#functies">Functies</a>
+        <a href="#privacy">Privacy</a>
+        <a class="nav-cta" href="https://github.com/adminmossel/live-subtitles-less-RAM">Bekijk op GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap">
+      <section class="hero" aria-labelledby="hero-title">
+        <div>
+          <div class="eyebrow">Live ondertiteling voor Windows</div>
+          <h1 id="hero-title">Mis geen woord.<br><span class="gradient">Zie het live.</span></h1>
+          <p class="intro">Maak gesproken audio direct leesbaar. Live Subtitles zet spraak van je microfoon of de audio van je pc om in ondertitels — met aandacht voor privacy en laag geheugengebruik.</p>
+          <div class="actions">
+            <a class="btn primary" href="https://github.com/adminmossel/live-subtitles-less-RAM">Bekijk het project <span aria-hidden="true">↗</span></a>
+            <a class="btn secondary" href="#functies">Ontdek de functies <span aria-hidden="true">↓</span></a>
+          </div>
+          <p class="fine">Gratis project <span>·</span> Audio lokaal verwerkt <span>·</span> Geen account nodig</p>
+        </div>
+
+        <div class="demo-wrap">
+          <div class="glow" aria-hidden="true"></div>
+          <div class="demo" role="img" aria-label="Voorbeeld van een live ondertitelvenster">
+            <div class="demo-head">
+              <i class="win-dot"></i><i class="win-dot"></i><i class="win-dot"></i>
+              <span class="demo-name">Live Subtitles</span>
+              <span class="live">LIVE ONDERTITELS</span>
+            </div>
+            <div class="demo-content">
+              <div class="demo-label">Live transcript</div>
+              <div class="caption">Welkom! Je woorden verschijnen direct op je scherm<span class="cursor"></span></div>
+              <div class="caption muted">Van gesprekken tot video's en online vergaderingen.</div>
+            </div>
+            <div class="demo-foot"><span>Spraakherkenning actief</span><span>Audio op dit apparaat</span></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="trust-row" aria-label="Belangrijkste voordelen">
+        <span><b>✳</b> Lokaal verwerkt</span>
+        <span><b>⌁</b> Laag geheugengebruik</span>
+        <span><b>◎</b> Meerdere talen</span>
+        <span><b>↗</b> Gratis en open source</span>
+      </div>
+
+      <section id="functies">
+        <div class="section-head">
+          <div class="kicker">Alles wat je nodig hebt</div>
+          <h2>Helder verstaan. Slim geregeld.</h2>
+          <p>Handig bij video's, online vergaderingen, gesprekken en andere audio die je op je pc afspeelt.</p>
+        </div>
+        <div class="cards">
+          <article class="card"><div class="icon">🎙️</div><h3>Microfoon en systeemaudio</h3><p>Ondertitel wat je zegt of wat je Windows-pc afspeelt, ook wanneer je een koptelefoon gebruikt.</p></article>
+          <article class="card"><div class="icon">🌍</div><h3>Meertalige herkenning</h3><p>Laat de taal automatisch herkennen of kies zelf een taal. Vertaling van herkende tekst is optioneel.</p></article>
+          <article class="card"><div class="icon">📝</div><h3>Bewaar je transcript</h3><p>Kopieer de tekst of sla je ondertitels op als tekstbestand of SRT-bestand wanneer jij dat wilt.</p></article>
+          <article class="card"><div class="icon">🔒</div><h3>Privacy als uitgangspunt</h3><p>Audio wordt lokaal op je pc verwerkt en niet naar een externe server verstuurd.</p></article>
+          <article class="card"><div class="icon">📊</div><h3>Inzicht in gebruik</h3><p>Bekijk hoeveel geheugen en opslag de app gebruikt en beheer je spraakmodellen.</p></article>
+          <article class="card"><div class="icon">✨</div><h3>Gratis en zonder advertenties</h3><p>Geen account nodig, geen advertenties en geen gebruiksanalyses.</p></article>
+        </div>
+      </section>
+
+      <section class="privacy-section" id="privacy">
+        <div class="privacy">
+          <div>
+            <div class="kicker">Privacy eerst</div>
+            <h2>Jouw audio blijft van jou.</h2>
+            <p>Spraakherkenning gebeurt op je eigen computer. Als je optionele vertaling aanzet, wordt alleen de herkende tekst naar de online vertaaldienst gestuurd — nooit de audio.</p>
+          </div>
+          <a class="btn secondary" href="https://github.com/adminmossel/live-subtitles-less-RAM/blob/website-github-pages/PRIVACY.md">Lees het privacybeleid ↗</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="wrap">
+    <span>© 2026 Adminmossel · Live Subtitles</span>
+    <span><a href="https://github.com/adminmossel/live-subtitles-less-RAM">GitHub</a> · Gemaakt voor Windows</span>
+  </footer>
+</body>
+</html>
