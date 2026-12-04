@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="Live Subtitles zet gesproken audio op je Windows-pc direct om in ondertitels. Gratis, lokaal en privé.">
+  <title>Live Subtitles — Live ondertiteling voor Windows</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1220;--panel:#121e31;--muted:#a9b8cb;--text:#f4f7fb;--accent:#65e0c1;--accent2:#8bb8ff}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 75% 0%,#18304b 0,transparent 42%),var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,Segoe UI, sans-serif}
+    a{color:inherit}.wrap{width:min(1080px,calc(100% - 40px));margin:auto}.top{display:flex;justify-content:space-between;align-items:center;padding:24px 0}.brand{display:flex;gap:12px;align-items:center;font-weight:750;letter-spacing:.2px}.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;color:#071321;font-weight:900}.nav{display:flex;gap:22px;align-items:center;color:var(--muted);font-size:14px}.nav a{text-decoration:none}.nav a:hover{color:var(--text)}
+    .hero{padding:90px 0 76px;display:grid;grid-template-columns:1.05fr .95fr;gap:55px;align-items:center}.eyebrow{color:var(--accent);font-weight:700;font-size:13px;letter-spacing:1.8px;text-transform:uppercase}.hero h1{font-size:clamp(42px,6vw,68px);line-height:1.05;letter-spacing:-2.8px;margin:18px 0}.hero p{font-size:19px;color:var(--muted);max-width:570px}.actions{display:flex;gap:13px;flex-wrap:wrap;margin-top:30px}.btn{display:inline-flex;align-items:center;justify-content:center;padding:12px 19px;border-radius:12px;text-decoration:none;font-weight:700;border:1px solid #35465e}.primary{background:var(--accent);color:#071321;border-color:var(--accent)}.secondary{background:#152238}.fine{font-size:13px!important;margin-top:15px}
+    .preview{background:linear-gradient(145deg,#172943,#0f1929);border:1px solid #344760;border-radius:24px;padding:24px;box-shadow:0 28px 80px #0006;transform:rotate(1deg)}.windowbar{display:flex;gap:7px;margin-bottom:25px}.dot{width:9px;height:9px;border-radius:50%;background:#60738d}.live{margin-left:auto;color:var(--accent);font-size:11px;font-weight:800;letter-spacing:1px}.caption{font-size:clamp(18px,2.4vw,25px);font-weight:650;line-height:1.55;padding:13px 0}.caption span{color:#91a5bd}.status{border-top:1px solid #344760;margin-top:18px;padding-top:16px;color:#a9b8cb;font-size:12px;display:flex;justify-content:space-between}
+    section{padding:55px 0}.section-title{text-align:center;font-size:34px;letter-spacing:-1px;margin:0 0 12px}.lead{text-align:center;color:var(--muted);max-width:650px;margin:0 auto 34px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.card{background:#111d2e;border:1px solid #263951;border-radius:18px;padding:23px}.symbol{font-size:25px}.card h3{margin:12px 0 5px}.card p{color:var(--muted);margin:0;font-size:14px}.privacy{background:linear-gradient(120deg,#13283a,#14243a);border:1px solid #29445a;border-radius:22px;padding:32px;display:flex;justify-content:space-between;gap:30px;align-items:center}.privacy h2{margin:0 0 8px}.privacy p{color:var(--muted);margin:0;max-width:650px}.privacy a{white-space:nowrap;color:var(--accent);font-weight:700}
+    footer{border-top:1px solid #26364b;margin-top:65px;padding:28px 0;color:var(--muted);font-size:13px;display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
+    @media(max-width:760px){.hero{grid-template-columns:1fr;padding:55px 0}.preview{transform:none}.cards{grid-template-columns:1fr}.privacy{display:block}.privacy a{display:inline-block;margin-top:18px}.nav{gap:12px}.nav a:first-child{display:none}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="#" aria-label="Live Subtitles home"><span class="logo">LS</span><span>Live Subtitles</span></a>
+      <nav class="nav"><a href="#functies">Functies</a><a href="#privacy">Privacy</a><a href="https://github.com/adminmossel/live-subtitles-less-RAM">GitHub ↗</a></nav>
+    </header>
+    <main>
+      <div class="hero">
+        <div>
+          <div class="eyebrow">Live ondertiteling voor Windows</div>
+          <h1>Mis geen woord.</h1>
+          <p>Maak gesproken audio direct leesbaar. Live Subtitles zet spraak van je microfoon of de audio van je pc om in ondertitels — met aandacht voor privacy en laag geheugengebruik.</p>
+          <div class="actions">
+            <a class="btn primary" href="https://github.com/adminmossel/live-subtitles-less-RAM">Bekijk het project</a>
+            <a class="btn secondary" href="#functies">Ontdek de functies</a>
+          </div>
+          <p class="fine">Gratis project · Audio lokaal verwerkt · Geen advertenties of account</p>
+        </div>
+        <div class="preview" role="img" aria-label="Voorbeeld van een live ondertitelvenster">
+          <div class="windowbar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="live">● LIVE ONDERTITELS</span></div>
+          <div class="caption">Welkom. Dit is een voorbeeld van <span>live ondertiteling op je Windows-pc.</span></div>
+          <div class="caption">Gesproken woorden verschijnen vrijwel direct op je scherm.</div>
+          <div class="status"><span>Spraakherkenning actief</span><span>Audio op dit apparaat</span></div>
+        </div>
+      </div>
+      <section id="functies">
+        <h2 class="section-title">Duidelijk. Eenvoudig. Lokaal.</h2>
+        <p class="lead">Handig bij video's, online vergaderingen, gesprekken en andere audio die je op je pc afspeelt.</p>
+        <div class="cards">
+          <article class="card"><div class="symbol">🎙️</div><h3>Microfoon en systeemaudio</h3><p>Ondertitel wat je zegt of wat je Windows-pc afspeelt, ook wanneer je een koptelefoon gebruikt.</p></article>
+          <article class="card"><div class="symbol">🌍</div><h3>Meertalige herkenning</h3><p>Laat de taal automatisch herkennen of kies zelf een taal. Vertaling van herkende tekst is optioneel.</p></article>
+          <article class="card"><div class="symbol">📝</div><h3>Bewaar je transcript</h3><p>Kopieer de tekst of sla je ondertitels op als tekstbestand of SRT-bestand wanneer jij dat wilt.</p></article>
+          <article class="card"><div class="symbol">🔒</div><h3>Privacy als uitgangspunt</h3><p>Audio wordt lokaal op je pc verwerkt en niet naar een externe server verstuurd.</p></article>
+          <article class="card"><div class="symbol">📊</div><h3>Inzicht in gebruik</h3><p>Bekijk hoeveel geheugen en opslag de app gebruikt en beheer je spraakmodellen.</p></article>
+          <article class="card"><div class="symbol">✨</div><h3>Gratis en zonder advertenties</h3><p>Geen account nodig, geen advertenties en geen gebruiksanalyses.</p></article>
+        </div>
+      </section>
+      <section id="privacy">
+        <div class="privacy"><div><h2>Jouw audio blijft van jou.</h2><p>Spraakherkenning gebeurt op je eigen computer. Als je optionele vertaling aanzet, wordt alleen de herkende tekst naar de online vertaaldienst gestuurd — nooit de audio.</p></div><a href="https://github.com/adminmossel/live-subtitles-less-RAM/blob/store-msix-prep/PRIVACY.md">Lees het privacybeleid ↗</a></div>
+      </section>
+    </main>
+    <footer><span>© 2026 Adminmossel · Live Subtitles</span><span><a href="https://github.com/adminmossel/live-subtitles-less-RAM">GitHub</a> · Gemaakt voor Windows</span></footer>
+  </div>
+</body>
+</html>
