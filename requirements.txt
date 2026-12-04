@@ -1,6 +1,0 @@
-ctranslate2
-faster-whisper
-tokenizers
-numpy
-tqdm
-PyAudioWPatch
