@@ -38,7 +38,7 @@ REPOS = {'tiny': 'Systran/faster-whisper-tiny', 'base': 'Systran/faster-whisper-
 NEEDED = re.compile(r'^(config\.json|preprocessor_config\.json|model\.bin|tokenizer\.json|vocabulary\.(txt|json))$')
 STORE_URL = 'https://apps.microsoft.com/detail/9N22473SPQ9L'      # Store-ID uit docs/MICROSOFT_STORE.md
 GITHUB_URL = 'https://github.com/adminmossel/live-subtitles-less-RAM'
-AUTHOR = 'Tigran Massalt'
+AUTHOR = 'Tygo Massalt'
 BEAMS = {'fast': 1, 'better': 3, 'best': 5}        # zoekbreedte: meer = nauwkeuriger maar trager
 SESSION = 100000      # 'hele sessie' = bewaren tot je de app sluit (of zelf wist)
 KEEP_OPTIONS = [(0, 'Uit'), (1, '1 min'), (3, '3 min'), (10, '10 min'), (30, '30 min'), (SESSION, 'Hele sessie')]

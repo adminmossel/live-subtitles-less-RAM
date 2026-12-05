@@ -179,8 +179,8 @@ class AppCore(unittest.TestCase):
         c = self.app.load_cfg(p); self.assertEqual((c['audio_mode'], c['audio_last']), ('system', 'system'))
         p.write_text(json.dumps({'audio_mode': 'mic', 'cfg_ver': 2})); self.assertEqual(self.app.load_cfg(p)['audio_mode'], 'mic')   # een bewuste keuze blijft
     def test_accuracy_and_vocab_sanitized(self):
-        c = self.app.sanitize(dict(self.app.DEFAULTS, accuracy='turbo', vocab='  Tigran,  Massalt;; Maple  ' + 'x' * 300))
-        self.assertEqual(c['accuracy'], 'fast'); self.assertTrue(c['vocab'].startswith('Tigran Massalt Maple ')); self.assertLessEqual(len(c['vocab']), 200)
+        c = self.app.sanitize(dict(self.app.DEFAULTS, accuracy='turbo', vocab='  Tygo,  Massalt;; Meppel  ' + 'x' * 300))
+        self.assertEqual(c['accuracy'], 'fast'); self.assertTrue(c['vocab'].startswith('Tygo Massalt Meppel ')); self.assertLessEqual(len(c['vocab']), 200)
     def test_store_link_matches_docs(self):
         doc = (Path(__file__).resolve().parent.parent / 'docs' / 'MICROSOFT_STORE.md').read_text('utf-8')
         self.assertIn(self.app.STORE_URL.rsplit('/', 1)[1], doc)
@@ -250,9 +250,9 @@ class RecognizerFlow(unittest.TestCase):
         class Info: all_language_probs = [('en', 0.99)]
         class Model:
             def transcribe(s, audio, **kw): calls.append(kw); return iter([]), Info()
-        r = app.Recognizer(Model(), 'CPU', 'en', [].append, beam=5, vocab='Tigran Massalt')
+        r = app.Recognizer(Model(), 'CPU', 'en', [].append, beam=5, vocab='Tygo Massalt')
         r._transcribe(voice(150, 1.0), '', 1.0)
-        self.assertEqual((calls[-1]['beam_size'], calls[-1]['hotwords']), (5, 'Tigran Massalt'))
+        self.assertEqual((calls[-1]['beam_size'], calls[-1]['hotwords']), (5, 'Tygo Massalt'))
         class Old:
             def transcribe(s, audio, **kw):
                 if 'hotwords' in kw: raise TypeError('unexpected keyword hotwords')

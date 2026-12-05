@@ -50,7 +50,7 @@ De nauwkeurigheid hangt vooral af van het **model**. Dit zegt de beschikbare lit
 - Bewust niet toegevoegd: automatische grammaticacorrectie of herformulering. Dat vraagt een tweede taalmodel en maakt live ondertitels merkbaar trager en zwaarder. Er is wel een snelle opschoonstap (*Tekst opschonen*).
 
 ## Over
-Gemaakt door **Tigran Massalt** uit Maple.
+Gemaakt door **Tygo Massalt** uit Meppel.
 - Microsoft Store: https://apps.microsoft.com/detail/9N22473SPQ9L
 - Broncode: https://github.com/adminmossel/live-subtitles-less-RAM
 
