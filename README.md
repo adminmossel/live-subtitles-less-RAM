@@ -23,7 +23,9 @@ Werkt met alles wat je pc afspeelt: YouTube, Netflix, Teams, een video op je sch
 
 ### Nieuw in 1.1
 - **Taalkeuze bij eerste start:** Nederlands of English; later te wijzigen bij Instellingen.
-- **Nieuwe interface** met zijbalk: Live, Uiterlijk, Transcript, Samenvatting, Opslag & modellen, Instellingen.
+- **Overzichtelijke interface** met vijf tabbladen in gewone Windows-stijl: Ondertitels, Uiterlijk, Transcript, Samenvatting en Instellingen (met modellen en opslag onderaan).
+- **Betere basiskwaliteit:** verzonnen tekst bij muziek of ruis ("Muziek", ♪, "Ondertitels door…", herhalingslussen) wordt eruit gefilterd, zacht geluid wordt automatisch versterkt en de zoekbreedte past zich aan de snelheid van je pc aan.
+- **Audiobron:** standaard pc-geluid (zoals vroeger). Microfoon en Automatisch (beta) kies je zelf.
 - **Zwevende ondertitelbalk** boven andere programma's, met instelbare grootte, positie en kleuren. Optioneel *vergrendelen*, zodat muisklikken erdoorheen gaan.
 - **Ondertitelontwerper:** lettertype, grootte, vet, tekstkleur, achtergrond, doorzichtigheid (of alleen tekst), breedte, aantal regels, uitlijning en snelle stijlen. Met "Toon test op scherm" zie je direct het echte resultaat.
 - **Live vertalen in twee richtingen** (bijvoorbeeld Nederlands ⇄ Engels): de taal wordt per zin herkend en naar de andere taal vertaald. Of één richting met een ⇄-knop om de talen om te wisselen.

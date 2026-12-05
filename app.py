@@ -3,7 +3,7 @@ Spraakherkenning: faster-whisper (CTranslate2, CPU int8). Geluid: WASAPI loopbac
 import os, sys, re, gc, json, time, queue, shutil, types, threading, traceback, subprocess, urllib.request, urllib.parse
 from pathlib import Path
 import numpy as np
-import audio_select, hotkeys, insights, speakers
+import audio_select, hotkeys, insights, quality, speakers
 from i18n import t, set_lang, lang_name, lang_names, LANG_CODES
 
 VERSION = '1.1.0'
@@ -464,16 +464,17 @@ class Recognizer(threading.Thread):
             self.lang = best; log('taal vastgezet:', best)
 
     def _transcribe(self, audio, prompt, voiced_secs):
+        audio = quality.normalize_gain(audio)
         segs, info = self.model.transcribe(
             audio, language=self.lang, beam_size=self.beam, best_of=1, temperature=0.0,
             condition_on_previous_text=False, initial_prompt=prompt or None,
             word_timestamps=True, vad_filter=False)
         words, probs = [], []
         for sg in segs:
-            if sg.no_speech_prob > 0.8 and sg.avg_logprob < -0.8: continue
+            if not quality.segment_ok(sg): continue
             for w in (sg.words or []):
                 words.append((w.start, w.end, w.word)); probs.append(getattr(w, 'probability', 1.0))
-        if words and any(re.search(p, ' '.join(w[2] for w in words), re.I) for p in BAD): words, probs = [], []
+        words, probs = quality.filter_words(words, probs)              # verzonnen tekst ("Muziek", "♪", credits) en herhalingslussen eruit
         decided = self.source != 'auto' or self.lang is not None
         if self.source == 'auto':
             if self.lang is None: self._detect(info, len(words), voiced_secs)
@@ -490,6 +491,9 @@ class Recognizer(threading.Thread):
         t0 = time.time()
         words, decided = self._transcribe(audio, prompt, voiced_secs)
         ms = int((time.time() - t0) * 1000); self.last_ms = ms
+        if self.device != 'GPU':                                       # slim: nauwkeuriger zoeken zolang het snel genoeg blijft
+            if ms > 900: self.beam = max(1, self.beam - 1)
+            elif ms < 400: self.beam = min(3, self.beam + 1)
         if not decided:
             # taal nog niet zeker: alleen grijze voorlopige tekst, nog niets definitief maken
             self._send([], [(0, 0, w[2]) for w in words], ms, len(audio) / SR); return
@@ -590,7 +594,8 @@ import copy
 import uikit as ui
 from uikit import BG, SIDE, CARD, CARD2, LINE, FG, MUTED, FAINT, ACC, ACC_D, ACC_SOFT, GOOD, WARN, ERR
 
-SPK_COLORS = ['#7dd3fc', '#fcd34d', '#86efac', '#f9a8d4', '#c4b5fd', '#fdba74']
+SPK_COLORS = ['#7dd3fc', '#fcd34d', '#86efac', '#f9a8d4', '#c4b5fd', '#fdba74']      # op de donkere ondertitelbalk
+SPK_DARK = ['#0b6bcb', '#b45309', '#15803d', '#be185d', '#6d28d9', '#c2410c']        # in het lichte transcript
 KEY = '#010101'                       # deze kleur wordt doorzichtig bij "alleen tekst"
 FONT_CHOICES = ['Segoe UI Semibold', 'Segoe UI', 'Arial', 'Calibri', 'Verdana', 'Tahoma', 'Trebuchet MS', 'Georgia', 'Consolas', 'Comic Sans MS']
 PRESETS = {
@@ -605,7 +610,7 @@ DEFAULTS = dict(
     model='base', keep=3, wipe_on_stop=False, cx=None, by=None, size='Normaal',
     font_family='Segoe UI Semibold', font_size=None, bold=False, fg='#ffffff', fg_tent='#9a9ab4', bg='#0c0c12', opacity=0.92,
     no_bg=False, width_pct=68, lines=3, align='center', ov_topmost=True, win_topmost=False, click_through=False,
-    audio_mode='auto', audio_last='system', speakers=False, max_speakers=3, spk_sens=1.0, auto_summary=True,
+    audio_mode='system', audio_last='system', cfg_ver=2, speakers=False, max_speakers=3, spk_sens=1.0, auto_summary=True,
     ram_mode='normal', hotkeys_on=True, hotkeys=dict(hotkeys.DEFAULTS))
 HEX = re.compile(r'^#[0-9a-fA-F]{6}$')
 
@@ -629,14 +634,14 @@ def sanitize(cfg):
     for k in ('fg', 'fg_tent', 'bg'):
         if not (isinstance(cfg.get(k), str) and HEX.match(cfg[k])): cfg[k] = d[k]
     if cfg.get('align') not in ('left', 'center', 'right'): cfg['align'] = 'center'
-    if cfg.get('audio_mode') not in ('auto', 'system', 'mic'): cfg['audio_mode'] = 'auto'
+    if cfg.get('audio_mode') not in ('auto', 'system', 'mic'): cfg['audio_mode'] = 'system'
     if cfg.get('audio_last') not in ('system', 'mic'): cfg['audio_last'] = 'system'
     if cfg.get('ram_mode') not in RAM_MODES: cfg['ram_mode'] = 'normal'
     for k in ('two_way', 'wipe_on_stop', 'bold', 'no_bg', 'ov_topmost', 'win_topmost', 'click_through', 'speakers', 'auto_summary', 'hotkeys_on'):
         cfg[k] = bool(cfg.get(k, d[k]))
     hk = dict(hotkeys.DEFAULTS)
     if isinstance(cfg.get('hotkeys'), dict): hk.update({k: v for k, v in cfg['hotkeys'].items() if k in hk and isinstance(v, str)})
-    cfg['hotkeys'] = hk
+    cfg['hotkeys'] = hk; cfg['cfg_ver'] = 2
     return cfg
 
 
@@ -649,6 +654,8 @@ def load_cfg(path=None):
         if 'src_lang' not in stored and 'source' in stored: stored['src_lang'] = LANGS.get(stored['source'], 'auto')
         if 'tgt_lang' not in stored and 'target' in stored: stored['tgt_lang'] = TARGETS.get(stored['target'], 'none')
         stored.pop('source', None); stored.pop('target', None)
+        if stored.get('cfg_ver', 1) < 2:                      # 1.1-testversie bewaarde 'automatisch' als standaard: terug naar pc-geluid
+            stored['audio_mode'] = 'system'; stored['audio_last'] = 'system'
         cfg.update(stored)
     return sanitize(cfg)
 
@@ -663,20 +670,18 @@ def guess_lang():
 def ask_language(root, default):
     """Eerste keer openen: kies Nederlands of English. Geeft 'nl' of 'en'."""
     import tkinter as tk
+    from tkinter import ttk
+    ui.setup_theme(root)
     res = {'v': default}
-    dlg = tk.Toplevel(root); dlg.title('Live Ondertitels'); dlg.configure(bg=BG); dlg.resizable(False, False)
+    dlg = tk.Toplevel(root); dlg.title('Live Ondertitels'); dlg.resizable(False, False)
     try: dlg.iconbitmap(str(BASE / 'icon.ico'))
     except Exception: pass
-    box = tk.Frame(dlg, bg=BG, padx=36, pady=30); box.pack()
-    ui.label(box, 'Live Ondertitels', 20, FG, True).pack()
-    ui.label(box, 'Kies je taal  ·  Choose your language', 11, MUTED).pack(pady=(6, 20))
-    row = tk.Frame(box, bg=BG); row.pack()
+    box = ttk.Frame(dlg, padding=30); box.pack()
+    ui.label(box, 'Kies je taal  ·  Choose your language', 12, FG, True).pack(pady=(0, 16))
     def pick(v): res['v'] = v; dlg.destroy()
-    for code, name, sub in (('nl', 'Nederlands', 'Gebruik de app in het Nederlands'), ('en', 'English', 'Use the app in English')):
-        f = tk.Frame(row, bg=CARD, padx=22, pady=18, cursor='hand2', highlightthickness=2, highlightbackground=ACC if code == default else CARD2)
-        a = ui.label(f, name, 15, FG, True, CARD, cursor='hand2'); a.pack(); b = ui.label(f, sub, 9, MUTED, False, CARD, cursor='hand2'); b.pack(pady=(4, 0))
-        f.pack(side='left', padx=8)
-        for w in (f, a, b): w.bind('<Button-1>', lambda e, c=code: pick(c))
+    row = ttk.Frame(box); row.pack()
+    ttk.Button(row, text='Nederlands', style='Big.TButton', command=lambda: pick('nl')).pack(side='left', padx=8)
+    ttk.Button(row, text='English', style='Big.TButton', command=lambda: pick('en')).pack(side='left', padx=8)
     dlg.protocol('WM_DELETE_WINDOW', lambda: pick(default))
     dlg.update_idletasks()
     w, h = dlg.winfo_reqwidth(), dlg.winfo_reqheight()
@@ -726,13 +731,13 @@ class App:
             root.withdraw(); self.cfg['ui_lang'] = ask_language(root, guess_lang()); root.deiconify(); self.save()
         set_lang(self.cfg['ui_lang'])
         self.q = queue.Queue(); self.rec = self.audio_in = self.tr = None; self.running = False; self.hide_job = None
-        self.target = 'none'; self.two_way = False; self.device = ''; self.busy = False; self.paused = False; self.hidden = False
+        self.target = 'none'; self.two_way = False; self.pair = ('nl', 'en'); self.device = ''; self.busy = False; self.paused = False; self.hidden = False
         self.done = []; self.cur = []; self.tent = ''; self.cur_spk = None; self.sent_spk = None; self.downloaded = {}; self.dl_threads = set()
         self.hist = []; self.sent = []; self.tab = 'live'; self.tick = 0; self.hist_ver = 0; self._hist_sig = None; self.eid = 0
         self.summary_text = ''; self.audio_kind = None; self.hk_state = {}; self.hk = hotkeys.HotkeyManager(lambda a: self.q.put(('hotkey', a)))
-        root.title('Live Ondertitels'); root.configure(bg=BG)
-        root.minsize(880, 620)
-        w, h = 980, 700
+        root.title('Live Ondertitels')
+        root.minsize(760, 560)
+        w, h = 860, 680
         root.geometry(f'{w}x{h}+{max(0, (root.winfo_screenwidth() - w) // 2)}+{max(0, (root.winfo_screenheight() - h) // 3)}')
         try: root.iconbitmap(str(BASE / 'icon.ico'))
         except Exception:
@@ -745,192 +750,163 @@ class App:
         root.after(60, self.poll)
         threading.Thread(target=self.startup, daemon=True).start()
 
-    # ---------- stijl
-    def _style(self):
-        s = self.ttk.Style(self.root); s.theme_use('clam')
-        s.configure('TCombobox', fieldbackground=CARD2, background=CARD2, foreground=FG, arrowcolor=FG, bordercolor=CARD2,
-                    lightcolor=CARD2, darkcolor=CARD2, padding=7, selectbackground=CARD2, selectforeground=FG)
-        s.map('TCombobox', background=[('readonly', CARD2), ('active', LINE), ('disabled', CARD)], fieldbackground=[('readonly', CARD2), ('disabled', CARD)], foreground=[('readonly', FG), ('disabled', MUTED)],
-              selectbackground=[('readonly', CARD2)], selectforeground=[('readonly', FG)], bordercolor=[('focus', ACC)], arrowcolor=[('disabled', MUTED)])
-        s.configure('Horizontal.TProgressbar', troughcolor=CARD2, background=ACC, bordercolor=CARD2, lightcolor=ACC, darkcolor=ACC, thickness=8)
-        self.root.option_add('*TCombobox*Listbox.background', CARD2); self.root.option_add('*TCombobox*Listbox.foreground', FG)
-        self.root.option_add('*TCombobox*Listbox.selectBackground', ACC)
+    # ---------- stijl en hulpjes
+    def _style(self): ui.setup_theme(self.root)
 
-    def label(self, parent, text, size=9, color=MUTED, bold=False, bg=None, **kw): return ui.label(parent, text, size, color, bold, bg, **kw)
+    def label(self, parent, text, size=9, color=MUTED, bold=False, bg=None, **kw): return ui.label(parent, text, size, color, bold, **kw)
 
     def card(self, parent, title=None, desc=None):
-        c = self.tk.Frame(parent, bg=CARD, padx=16, pady=14); c.pack(fill='x', pady=(0, 12))
-        if title: self.label(c, title.upper(), 8, MUTED, True).pack(anchor='w', pady=(0, 6 if not desc else 2))
-        if desc: self.label(c, desc, 8, FAINT, wraplength=620, justify='left').pack(anchor='w', pady=(0, 8))
+        """Een groepje bij elkaar horende instellingen met een kop."""
+        c = self.ttk.LabelFrame(parent, text=title or '', padding=(14, 8, 14, 12)); c.pack(fill='x', pady=(0, 10))
+        if desc: self.label(c, desc, 9, MUTED, wraplength=640, justify='left').pack(anchor='w', pady=(0, 8))
         return c
 
     def hint(self, parent, text='', pady=(8, 0)):
-        l = self.label(parent, text, 8, MUTED, wraplength=620, justify='left'); l.pack(anchor='w', pady=pady); return l
+        l = self.label(parent, text, 9, MUTED, wraplength=640, justify='left'); l.pack(anchor='w', pady=pady); return l
+
+    def form_row(self, parent, title, make, stretch=False, pady=4):
+        r = self.ttk.Frame(parent); r.pack(fill='x', pady=pady)
+        self.label(r, title, 10, FG, width=24, anchor='w').pack(side='left')
+        w = make(r); w.pack(side='left', **({'fill': 'x', 'expand': True} if stretch else {})); return w
 
     def toggle_row(self, parent, text, desc, key, command=None):
-        r = self.tk.Frame(parent, bg=CARD); r.pack(fill='x', pady=4)
-        txt = self.tk.Frame(r, bg=CARD); txt.pack(side='left', fill='x', expand=True)
-        self.label(txt, text, 10, FG, True).pack(anchor='w')
-        if desc: self.label(txt, desc, 8, MUTED, wraplength=520, justify='left').pack(anchor='w')
-        sw = ui.Switch(r, self.cfg[key], lambda v, k=key, cmd=command: (self.changed(k, v), cmd(v) if cmd else None)); sw.pack(side='right', padx=(10, 0))
+        r = self.ttk.Frame(parent); r.pack(fill='x', pady=4)
+        sw = ui.Check(r, text, self.cfg[key], lambda v, k=key, cmd=command: (self.changed(k, v), cmd(v) if cmd else None)); sw.pack(anchor='w')
+        if desc: self.label(r, desc, 9, MUTED, wraplength=620, justify='left').pack(anchor='w', padx=(24, 0))
         return sw
 
-    def combo(self, parent, values, current, command, width=18):
+    def combo(self, parent, values, current, command, width=24):
         v = self.tk.StringVar(value=current)
         cb = self.ttk.Combobox(parent, textvariable=v, values=values, state='readonly', width=width)
         cb.bind('<<ComboboxSelected>>', lambda e: command(v.get())); return cb, v
 
-    # ---------- opbouw
-    def _build(self):
-        tk = self.tk
-        if getattr(self, 'shell', None): self.shell.destroy()
-        self.shell = tk.Frame(self.root, bg=BG); self.shell.pack(fill='both', expand=True)
-        # zijbalk
-        side = tk.Frame(self.shell, bg=SIDE, width=214); side.pack(side='left', fill='y'); side.pack_propagate(False)
-        head = tk.Frame(side, bg=SIDE); head.pack(fill='x', padx=18, pady=(22, 20))
-        try: self.logo = tk.PhotoImage(file=str(BASE / 'icon.png')).subsample(6, 6); tk.Label(head, image=self.logo, bg=SIDE).pack(side='left', padx=(0, 10))
-        except Exception: pass
-        tt = tk.Frame(head, bg=SIDE); tt.pack(side='left')
-        self.label(tt, 'Live', 13, FG, True, SIDE).pack(anchor='w'); self.label(tt, 'Ondertitels', 13, ACC, True, SIDE).pack(anchor='w')
-        self.nav = {}
-        for key, icon in (('live', '●'), ('look', '✎'), ('transcript', '☰'), ('summary', '✦'), ('storage', '▤'), ('settings', '⚙')):
-            row = tk.Frame(side, bg=SIDE, cursor='hand2'); row.pack(fill='x', padx=10, pady=1)
-            bar = tk.Frame(row, bg=SIDE, width=3); bar.pack(side='left', fill='y')
-            ic = self.label(row, icon, 11, MUTED, True, SIDE, width=2); ic.pack(side='left', padx=(10, 2), pady=9)
-            tx = self.label(row, t('nav.' + key), 10, MUTED, True, SIDE); tx.pack(side='left')
-            for wdg in (row, ic, tx, bar): wdg.bind('<Button-1>', lambda e, k=key: self.show_tab(k))
-            self.nav[key] = (row, bar, ic, tx)
-        tk.Frame(side, bg=SIDE).pack(fill='both', expand=True)
-        foot = tk.Frame(side, bg=SIDE); foot.pack(fill='x', padx=18, pady=(0, 16))
-        self.side_ram = self.label(foot, '', 8, MUTED, False, SIDE); self.side_ram.pack(anchor='w')
-        self.label(foot, t('ver', v=VERSION), 8, FAINT, False, SIDE).pack(anchor='w')
-        # hoofdgebied
-        main = tk.Frame(self.shell, bg=BG); main.pack(side='left', fill='both', expand=True)
-        top = tk.Frame(main, bg=BG, padx=26, pady=16); top.pack(fill='x')
-        self.page_title = self.label(top, '', 18, FG, True, BG); self.page_title.pack(side='left')
-        self.chip = tk.Label(top, text='●  ' + t('chip.stopped'), bg=CARD, fg=MUTED, font=ui.font(9, True), padx=12, pady=5); self.chip.pack(side='right')
-        self.content = tk.Frame(main, bg=BG); self.content.pack(fill='both', expand=True)
-        self.pages = {}
-        for k in ('live', 'look', 'settings', 'storage'): self.pages[k] = ui.ScrollFrame(self.content)
-        for k in ('transcript', 'summary'): self.pages[k] = tk.Frame(self.content, bg=BG)
-        def pad(k): return tk.Frame(self.pages[k].body, bg=BG, padx=26)
-        for k in ('live', 'look', 'settings', 'storage'):
-            f = pad(k); f.pack(fill='x', expand=True); setattr(self, 'body_' + k, f)
-        self._p_live(self.body_live); self._p_look(self.body_look); self._p_transcript(self.pages['transcript']); self._p_summary(self.pages['summary'])
-        self._p_settings(self.body_settings); self._p_storage(self.body_storage)
-        self.apply_style()
-        self.show_tab(self.tab if self.tab in self.pages else 'live')
-        if self.running: self._sync_running_ui()
-        threading.Thread(target=self.refresh_storage, daemon=True).start()
+    # ---------- opbouw: tabbladen
+    TABS = ('live', 'look', 'transcript', 'summary', 'settings')
 
-    # --- pagina: live
+    def _build(self):
+        tk, ttk = self.tk, self.ttk
+        if getattr(self, 'shell', None): self.shell.destroy()
+        self.shell = ttk.Frame(self.root); self.shell.pack(fill='both', expand=True)
+        bar = ttk.Frame(self.shell, padding=(12, 5)); bar.pack(side='bottom', fill='x')
+        self.chip = ui.label(bar, '●  ' + t('chip.stopped'), 9, MUTED, True); self.chip.pack(side='left')
+        self.side_ram = ui.label(bar, '', 9, MUTED); self.side_ram.pack(side='right')
+        ui.label(bar, t('ver', v=VERSION), 9, FAINT).pack(side='right', padx=14)
+        self.nb = ttk.Notebook(self.shell); self.nb.pack(fill='both', expand=True, padx=10, pady=(10, 0))
+        self.pages = {}
+        for k in self.TABS:
+            if k in ('live', 'look', 'settings'):
+                sf = ui.ScrollFrame(self.nb); self.pages[k] = sf
+                body = ttk.Frame(sf.body, padding=(14, 12)); body.pack(fill='both', expand=True)
+            else:
+                body = ttk.Frame(self.nb, padding=(14, 12)); self.pages[k] = body
+            setattr(self, 'body_' + k, body); self.nb.add(self.pages[k], text=t('nav.' + k))
+        self.var_two = tk.BooleanVar(value=self.cfg['two_way'])
+        self._p_live(self.body_live); self._p_look(self.body_look); self._p_transcript(self.body_transcript); self._p_summary(self.body_summary)
+        self._p_settings(self.body_settings)
+        self.nb.bind('<<NotebookTabChanged>>', lambda e: self._tab_changed())
+        self.apply_style()
+        self.show_tab(self.tab if self.tab in self.TABS else 'live')
+        if self.running: self._sync_running_ui()
+
+    def show_tab(self, k):
+        self.nb.select(self.pages[k]); self._tab_changed()
+
+    def _tab_changed(self):
+        k = self.TABS[self.nb.index('current')]; self.tab = k
+        if k == 'settings': threading.Thread(target=self.refresh_storage, daemon=True).start()
+        if k == 'transcript': self.render_hist(force=True)
+        if k == 'summary': self.render_summary()
+
+    # --- tabblad: ondertitels (start, taal, bron, kwaliteit)
     def _p_live(self, p):
-        tk = self.tk
-        c = self.card(p)
-        r = tk.Frame(c, bg=CARD); r.pack(fill='x')
-        txt = tk.Frame(r, bg=CARD); txt.pack(side='left', fill='x', expand=True)
-        self.hero = self.label(txt, t('hero.ready'), 14, FG, True); self.hero.pack(anchor='w')
-        self.status = self.label(txt, t('status.ready'), 9, MUTED, wraplength=430, justify='left'); self.status.pack(anchor='w', pady=(2, 0))
-        self.btn = ui.Button(r, t('btn.start'), self.toggle, size=12, padx=26, pady=12); self.btn.pack(side='right')
-        self.meter = tk.Canvas(c, height=6, bg=CARD2, highlightthickness=0); self.meter.pack(fill='x', pady=(12, 0))
-        self.bar = self.meter.create_rectangle(0, 0, 0, 6, fill=GOOD, width=0)
-        r2 = tk.Frame(c, bg=CARD); r2.pack(fill='x', pady=(10, 0))
-        self.btn_pause = ui.Button(r2, t('btn.pause'), self.toggle_pause, 'ghost', 9, 12, 6); self.btn_pause.pack(side='left')
-        self.btn_hide = ui.Button(r2, t('btn.hide'), self.toggle_hide, 'ghost', 9, 12, 6); self.btn_hide.pack(side='left', padx=8)
-        self.stats = self.label(r2, '', 8, MUTED); self.stats.pack(side='right')
+        ttk = self.ttk
+        top = ttk.Frame(p); top.pack(fill='x', pady=(0, 6))
+        self.btn = ui.Button(top, t('btn.start'), self.toggle, big=True); self.btn.pack(side='left')
+        txt = ttk.Frame(top); txt.pack(side='left', fill='x', expand=True, padx=16)
+        self.hero = ui.label(txt, t('hero.ready'), 12, FG, True); self.hero.pack(anchor='w')
+        self.status = ui.label(txt, t('status.ready'), 9, MUTED, wraplength=520, justify='left'); self.status.pack(anchor='w')
+        self.meter = ttk.Progressbar(p, maximum=100); self.meter.pack(fill='x', pady=(4, 8))
+        r = ttk.Frame(p); r.pack(fill='x', pady=(0, 12))
+        self.btn_pause = ui.Button(r, t('btn.pause'), self.toggle_pause); self.btn_pause.pack(side='left')
+        self.btn_hide = ui.Button(r, t('btn.hide'), self.toggle_hide); self.btn_hide.pack(side='left', padx=8)
+        self.stats = ui.label(r, '', 9, MUTED); self.stats.pack(side='right')
         self._sync_buttons()
-        # taal
         c = self.card(p, t('card.language'))
-        self.mode_seg = ui.Seg(c, [(False, t('mode.one'), t('mode.one_sub')), (True, t('mode.two'), t('mode.two_sub'))], self.set_two_way)
-        self.mode_seg.frame.pack(fill='x'); self.mode_seg.set(self.cfg['two_way'])
-        self.lang_box = tk.Frame(c, bg=CARD); self.lang_box.pack(fill='x', pady=(12, 0))
-        self.combos = []
-        self._lang_rows()
-        self.hint(c, t('hint.lang_tip'))
-        # audiobron
-        c = self.card(p, t('card.audio'), t('audio.desc'))
-        self.audio_seg = ui.Seg(c, [('auto', t('audio.auto'), t('audio.auto_sub')), ('system', t('audio.system'), t('audio.system_sub')),
-                                    ('mic', t('audio.mic'), t('audio.mic_sub'))], lambda v: self.changed('audio_mode', v))
+        self.lang_box = ttk.Frame(c); self.lang_box.pack(fill='x'); self.combos = []; self._lang_rows()
+        c = self.card(p, t('card.audio'))
+        self.audio_seg = ui.Choice(c, [('system', t('audio.system')), ('mic', t('audio.mic')), ('auto', t('audio.auto'))], lambda v: self.changed('audio_mode', v), vertical=True)
         self.audio_seg.frame.pack(fill='x'); self.audio_seg.set(self.cfg['audio_mode'])
         self.audio_lbl = self.hint(c, t('audio.remembered', src=t('audio.k_' + self.cfg['audio_last'])))
-        # kwaliteit
         c = self.card(p, t('card.quality'))
-        self.model_seg = ui.Seg(c, [(k, t('model.' + k), '') for k in MAIN_MODELS], lambda v: self.changed('model', v))
+        self.model_seg = ui.Choice(c, [(k, t('model.' + k)) for k in MAIN_MODELS], lambda v: self.changed('model', v))
         self.model_seg.frame.pack(fill='x'); self.model_seg.set(self.cfg['model'])
         self.model_hint = self.hint(c); self.update_hint()
-        # weergave
         c = self.card(p, t('card.display'))
-        self.size_seg = ui.Seg(c, [(k, t('size.' + k), '') for k in SIZES], self.quick_size, compact=True)
+        self.size_seg = ui.Choice(c, [(k, t('size.' + k)) for k in SIZES], self.quick_size)
         self.size_seg.frame.pack(fill='x'); self.size_seg.set(self.cfg['size'] if int(SIZES[self.cfg['size']] * 0.7) == self.cfg['font_size'] else None)
-        r = tk.Frame(c, bg=CARD); r.pack(fill='x', pady=(10, 0))
-        self.label(r, t('hint.drag'), 8, MUTED).pack(side='left')
-        lnk = self.label(r, t('btn.reset_pos'), 8, ACC, True); lnk.pack(side='right'); lnk.configure(cursor='hand2')
-        lnk.bind('<Button-1>', lambda e: self.set_position('bottom'))
+        self.hint(c, t('hint.drag') + '  ' + t('hint.design'))
         self.toggle_row(c, t('opt.speakers'), t('opt.speakers_desc'), 'speakers', self.set_speakers)
-        self.hk_hint = self.hint(c, t('hint.hotkeys', **self.hk_names()), pady=(6, 0))
+        self.hk_hint = self.hint(c, t('hint.hotkeys', **self.hk_names()), pady=(8, 0))
 
     def hk_names(self): return {k: self.cfg['hotkeys'][k] for k in hotkeys.DEFAULTS}
 
     def _lang_rows(self):
-        tk = self.tk
+        ttk = self.ttk
         for w in self.lang_box.winfo_children(): w.destroy()
         self.combos = []
-        names = lang_names(); codes = {v: k for k, v in names.items()}
-        auto = t('lang.auto'); off = t('lang.off')
-        def mk(parent, title, values, cur, cmd):
-            col = tk.Frame(parent, bg=CARD); self.label(col, title, 9, MUTED).pack(anchor='w', pady=(0, 3))
-            cb, v = self.combo(col, values, cur, cmd); cb.pack(fill='x'); self.combos.append(cb); return col, cb, v
-        row = tk.Frame(self.lang_box, bg=CARD); row.pack(fill='x')
-        if not self.cfg['two_way']:
-            a, self.cb_src, self.v_src = mk(row, t('lang.spoken'), [auto] + [names[c] for c in LANG_CODES], auto if self.cfg['src_lang'] == 'auto' else names[self.cfg['src_lang']],
-                                            lambda s: self.changed('src_lang', 'auto' if s == auto else codes[s]))
-            b, self.cb_tgt, self.v_tgt = mk(row, t('lang.translate_to'), [off] + [names[c] for c in LANG_CODES], off if self.cfg['tgt_lang'] == 'none' else names[self.cfg['tgt_lang']],
-                                            lambda s: self.changed('tgt_lang', 'none' if s == off else codes[s]))
-            a.pack(side='left', fill='x', expand=True)
-            sw = ui.Button(row, '⇄', self.swap_langs, 'ghost', 12, 12, 6); sw.pack(side='left', padx=10, pady=(18, 0))
-            b.pack(side='left', fill='x', expand=True)
-        else:
-            a, self.cb_a, self.v_a = mk(row, t('lang.side_a'), [names[c] for c in LANG_CODES], names[self.cfg['pair_a']], lambda s: self.changed('pair_a', codes[s]))
-            b, self.cb_b, self.v_b = mk(row, t('lang.side_b'), [names[c] for c in LANG_CODES], names[self.cfg['pair_b']], lambda s: self.changed('pair_b', codes[s]))
-            a.pack(side='left', fill='x', expand=True)
-            sw = ui.Button(row, '⇄', self.swap_pair, 'ghost', 12, 12, 6); sw.pack(side='left', padx=10, pady=(18, 0))
-            b.pack(side='left', fill='x', expand=True)
-            self.label(self.lang_box, t('lang.two_desc'), 8, MUTED, wraplength=620, justify='left').pack(anchor='w', pady=(8, 0))
+        two = self.cfg['two_way']; names = lang_names(); codes = {v: k for k, v in names.items()}
+        auto, off = t('lang.auto'), t('lang.off')
+        def row(title, values, cur, cmd):
+            r = ttk.Frame(self.lang_box); r.pack(fill='x', pady=3)
+            self.label(r, title, 10, FG, width=24, anchor='w').pack(side='left')
+            cb, v = self.combo(r, values, cur, cmd, 26); cb.pack(side='left'); self.combos.append(cb); return r, cb
+        _, self.cb_src = row(t('lang.spoken'), [auto] + [names[c] for c in LANG_CODES], auto if (two or self.cfg['src_lang'] == 'auto') else names[self.cfg['src_lang']],
+                             lambda s: self.changed('src_lang', 'auto' if s == auto else codes[s]))
+        r2, self.cb_tgt = row(t('lang.translate_to'), ([] if two else [off]) + [names[c] for c in LANG_CODES],
+                              names[self.cfg['tgt_lang']] if self.cfg['tgt_lang'] != 'none' else (off if not two else names['en']),
+                              lambda s: self.changed('tgt_lang', 'none' if s == off else codes[s]))
+        self.btn_swap = ui.Button(r2, '⇄  ' + t('btn.swap'), self.swap_langs); self.btn_swap.pack(side='left', padx=10)
+        self.chk_two = ttk.Checkbutton(self.lang_box, text=t('mode.two_check'), variable=self.var_two, command=self.set_two_way); self.chk_two.pack(anchor='w', pady=(6, 0))
+        if two:
+            row(t('lang.back'), [names[c] for c in LANG_CODES], names[self.cfg['pair_a']], lambda s: self.changed('pair_a', codes[s]))
+        self.hint(self.lang_box, t('lang.two_desc') if two else t('hint.lang_tip'))
         self._lock_combos(self.running)
 
     def _lock_combos(self, on):
         for c in self.combos: c.configure(state='disabled' if on else 'readonly')
+        if getattr(self, 'cb_src', None) and self.cfg['two_way']: self.cb_src.configure(state='disabled')     # bij twee richtingen is het altijd automatisch
+        for w in (getattr(self, 'btn_swap', None), getattr(self, 'chk_two', None)):
+            if w is not None: w.state(['disabled'] if on else ['!disabled'])
 
-    def set_two_way(self, v):
-        if self.running: self.mode_seg.set(self.cfg['two_way']); return
-        self.changed('two_way', bool(v)); self._lang_rows()
+    def set_two_way(self):
+        if self.running: self.var_two.set(self.cfg['two_way']); return
+        on = self.var_two.get(); self.cfg['two_way'] = on
+        if on:
+            if self.cfg['tgt_lang'] == 'none': self.cfg['tgt_lang'] = 'en' if self.cfg['pair_a'] != 'en' else 'nl'
+            if self.cfg['tgt_lang'] == self.cfg['pair_a']: self.cfg['pair_a'] = 'nl' if self.cfg['tgt_lang'] != 'nl' else 'en'
+        self.save(); self._lang_rows()
 
     def swap_langs(self):
         if self.running: return
-        s, tg = self.cfg['src_lang'], self.cfg['tgt_lang']
-        if s == 'auto' or tg == 'none': return                       # alleen omwisselen als beide ingesteld zijn
-        self.cfg['src_lang'], self.cfg['tgt_lang'] = tg, s; self.save(); self._lang_rows()
-
-    def swap_pair(self):
-        if self.running: return
-        self.cfg['pair_a'], self.cfg['pair_b'] = self.cfg['pair_b'], self.cfg['pair_a']; self.save(); self._lang_rows()
+        c = self.cfg
+        if c['two_way']: c['pair_a'], c['tgt_lang'] = c['tgt_lang'], c['pair_a']
+        elif c['src_lang'] == 'auto' or c['tgt_lang'] == 'none': self.set_status(t('lang.swap_need')); return
+        else: c['src_lang'], c['tgt_lang'] = c['tgt_lang'], c['src_lang']
+        self.save(); self._lang_rows()
 
     def quick_size(self, k):
         self.cfg['size'] = k; self.cfg['font_size'] = int(SIZES[k] * 0.7); self.save(); self.apply_style(); self._sync_look()
 
-    # --- pagina: uiterlijk (ondertitelontwerper)
+    # --- tabblad: uiterlijk (ondertitelontwerper)
     def _p_look(self, p):
-        tk = self.tk
+        tk, ttk = self.tk, self.ttk
         c = self.card(p, t('card.preview'))
-        self.prev_box = tk.Frame(c, bg='#2a2a3a', padx=20, pady=26); self.prev_box.pack(fill='x')
+        self.prev_box = tk.Frame(c, bg='#808080', padx=20, pady=22); self.prev_box.pack(fill='x')
         self.prev = tk.Label(self.prev_box, text=t('look.sample'), wraplength=560, justify='center', padx=16, pady=8); self.prev.pack()
-        r = tk.Frame(c, bg=CARD); r.pack(fill='x', pady=(10, 0))
-        ui.Button(r, t('btn.test'), self.show_test, 'primary', 9, 12, 6).pack(side='left')
-        self.hint(c, t('look.preview_note'))
-        c = self.card(p, t('card.presets'))
-        r = tk.Frame(c, bg=CARD); r.pack(fill='x')
-        for k in PRESETS: ui.Button(r, t('preset.' + k), lambda k=k: self.apply_preset(k), 'ghost', 9, 10, 6).pack(side='left', padx=(0, 6))
-        c = self.card(p, t('card.text'))
+        r = ttk.Frame(c); r.pack(fill='x', pady=(10, 0))
+        ui.Button(r, t('btn.test'), self.show_test).pack(side='left')
+        r = ttk.Frame(c); r.pack(fill='x', pady=(8, 0)); self.label(r, t('card.presets') + ':', 10, FG).pack(side='left', padx=(0, 8))
+        for k in PRESETS: ui.Button(r, t('preset.' + k), lambda k=k: self.apply_preset(k)).pack(side='left', padx=(0, 6))
         installed = set()
         try:
             import tkinter.font as tkfont; installed = set(tkfont.families(self.root))
@@ -938,37 +914,33 @@ class App:
         fams = [f for f in FONT_CHOICES if f in installed] or FONT_CHOICES
         if self.cfg['font_family'] not in fams: fams = [self.cfg['font_family']] + fams
         self.look = {}
-        def row(title, widget_fn, stretch=True, parent=None):
-            r = tk.Frame(parent or c, bg=CARD); r.pack(fill='x', pady=5); self.label(r, title, 9, FG, False, width=18, anchor='w').pack(side='left')
-            w = widget_fn(r); w.pack(side='left', **({'fill': 'x', 'expand': True} if stretch else {})); return w
-        self.look['font_family'] = row(t('look.font'), lambda r: self.combo(r, fams, self.cfg['font_family'], lambda s: self.set_look('font_family', s), 26)[0])
-        self.look['font_size'] = row(t('look.size'), lambda r: ui.Slider(r, 12, 72, self.cfg['font_size'], lambda x: self.set_look('font_size', int(x)), '{:.0f} pt'))
-        self.look['bold'] = row(t('look.bold'), lambda r: ui.Switch(r, self.cfg['bold'], lambda v: self.set_look('bold', v)), False)
-        self.look['fg'] = row(t('look.fg'), lambda r: ui.Swatch(r, self.cfg['fg'], lambda c_: self.set_look('fg', c_)), False)
-        self.look['fg_tent'] = row(t('look.fg_tent'), lambda r: ui.Swatch(r, self.cfg['fg_tent'], lambda c_: self.set_look('fg_tent', c_)), False)
-        self.look['align'] = row(t('look.align'), lambda r: self._seg_in(r, [('left', t('align.left'), ''), ('center', t('align.center'), ''), ('right', t('align.right'), '')],
-                                                                         self.cfg['align'], lambda v: self.set_look('align', v)), False)
+        c = self.card(p, t('card.text'))
+        self.look['font_family'] = self.form_row(c, t('look.font'), lambda r: self.combo(r, fams, self.cfg['font_family'], lambda s: self.set_look('font_family', s), 28)[0])
+        self.look['font_size'] = self.form_row(c, t('look.size'), lambda r: ui.Slider(r, 12, 72, self.cfg['font_size'], lambda x: self.set_look('font_size', int(x)), '{:.0f} pt'), True)
+        self.look['bold'] = self.form_row(c, t('look.bold'), lambda r: ui.Check(r, '', self.cfg['bold'], lambda v: self.set_look('bold', v)))
+        self.look['fg'] = self.form_row(c, t('look.fg'), lambda r: ui.Swatch(r, self.cfg['fg'], lambda c_: self.set_look('fg', c_), t('btn.choose')))
+        self.look['fg_tent'] = self.form_row(c, t('look.fg_tent'), lambda r: ui.Swatch(r, self.cfg['fg_tent'], lambda c_: self.set_look('fg_tent', c_), t('btn.choose')))
+        self.look['align'] = self.form_row(c, t('look.align'), lambda r: self._seg_in(r, [('left', t('align.left')), ('center', t('align.center')), ('right', t('align.right'))], self.cfg['align'], lambda v: self.set_look('align', v)))
         c = self.card(p, t('card.bar'))
-        self.look['bg'] = row(t('look.bg'), lambda r: ui.Swatch(r, self.cfg['bg'], lambda c_: self.set_look('bg', c_)), False, c)
-        self.look['opacity'] = row(t('look.opacity'), lambda r: ui.Slider(r, 20, 100, int(self.cfg['opacity'] * 100), lambda x: self.set_look('opacity', x / 100), '{:.0f}%'), True, c)
-        self.look['width_pct'] = row(t('look.width'), lambda r: ui.Slider(r, 30, 95, self.cfg['width_pct'], lambda x: self.set_look('width_pct', int(x)), '{:.0f}%'), True, c)
-        self.look['lines'] = row(t('look.lines'), lambda r: self._seg_in(r, [(1, '1', ''), (2, '2', ''), (3, '3', '')], self.cfg['lines'], lambda v: self.set_look('lines', v)), False, c)
+        self.look['bg'] = self.form_row(c, t('look.bg'), lambda r: ui.Swatch(r, self.cfg['bg'], lambda c_: self.set_look('bg', c_), t('btn.choose')))
+        self.look['opacity'] = self.form_row(c, t('look.opacity'), lambda r: ui.Slider(r, 20, 100, int(self.cfg['opacity'] * 100), lambda x: self.set_look('opacity', x / 100), '{:.0f}%'), True)
+        self.look['width_pct'] = self.form_row(c, t('look.width'), lambda r: ui.Slider(r, 30, 95, self.cfg['width_pct'], lambda x: self.set_look('width_pct', int(x)), '{:.0f}%'), True)
+        self.look['lines'] = self.form_row(c, t('look.lines'), lambda r: self._seg_in(r, [(1, '1'), (2, '2'), (3, '3')], self.cfg['lines'], lambda v: self.set_look('lines', v)))
         self.sw_no_bg = self.toggle_row(c, t('look.no_bg'), t('look.no_bg_desc'), 'no_bg', lambda v: self.apply_style())
         c = self.card(p, t('card.position'))
-        r = tk.Frame(c, bg=CARD); r.pack(fill='x')
-        for k in ('top', 'middle', 'bottom'): ui.Button(r, t('pos.' + k), lambda k=k: self.set_position(k), 'ghost', 9, 12, 6).pack(side='left', padx=(0, 6))
+        r = ttk.Frame(c); r.pack(fill='x')
+        for k in ('top', 'middle', 'bottom'): ui.Button(r, t('pos.' + k), lambda k=k: self.set_position(k)).pack(side='left', padx=(0, 8))
         self.hint(c, t('hint.drag'))
         self.toggle_row(c, t('opt.click_through'), t('opt.click_through_desc'), 'click_through', lambda v: self.apply_clickthrough())
         self.toggle_row(c, t('opt.topmost'), t('opt.topmost_desc'), 'ov_topmost', lambda v: self.apply_topmost())
 
     def _seg_in(self, parent, options, current, cmd):
-        s = ui.Seg(parent, options, cmd, compact=True); s.set(current); return s.frame
+        s = ui.Choice(parent, options, cmd); s.set(current); return s.frame
 
     def _sync_look(self):
         sl = self.look.get('font_size')
         if sl: sl.set(self.cfg['font_size'])
-        if self.size_seg:
-            self.size_seg.set(self.cfg['size'] if int(SIZES[self.cfg['size']] * 0.7) == self.cfg['font_size'] else None)
+        self.size_seg.set(self.cfg['size'] if int(SIZES[self.cfg['size']] * 0.7) == self.cfg['font_size'] else None)
 
     def set_look(self, k, v):
         self.cfg[k] = v; self.save(); self.apply_style()
@@ -977,160 +949,137 @@ class App:
     def apply_preset(self, name):
         self.cfg.update(PRESETS[name]); self.save(); self.apply_style()
         for k in ('fg', 'fg_tent', 'bg'): self.look[k].set(self.cfg[k])
-        self.look['opacity'].set(int(self.cfg['opacity'] * 100))
-        self.sw_no_bg.set(self.cfg['no_bg'])
+        self.look['opacity'].set(int(self.cfg['opacity'] * 100)); self.sw_no_bg.set(self.cfg['no_bg'])
+        self.show_test()
 
     def set_position(self, where):
         self.cfg['cx'] = None
         sh = self.root.winfo_screenheight()
         self.cfg['by'] = None if where == 'bottom' else int(sh * (0.1 if where == 'top' else 0.55)) + (0 if where == 'middle' else 120)
-        self.save(); self.place_overlay() if self.ov.winfo_viewable() else None
+        self.save()
+        if self.ov.winfo_viewable(): self.place_overlay()
 
-    # --- pagina: transcript
+    # --- tabblad: transcript
     def _p_transcript(self, p):
-        tk = self.tk
-        wrap = tk.Frame(p, bg=BG, padx=26); wrap.pack(fill='both', expand=True)
-        c = self.card(wrap, t('card.keep'))
-        self.keep_seg = ui.Seg(c, [(v, self.keep_label(v), '') for v, _ in KEEP_OPTIONS], self.set_keep, compact=True)
-        self.keep_seg.frame.pack(fill='x'); self.keep_seg.set(self.cfg['keep'])
-        self.keep_hint = self.hint(c)
+        tk, ttk = self.tk, self.ttk
+        top = ttk.Frame(p); top.pack(fill='x')
+        self.label(top, t('card.keep') + ':', 10, FG, True).pack(side='left', padx=(0, 10))
+        self.keep_seg = ui.Choice(top, [(v, self.keep_label(v)) for v, _ in KEEP_OPTIONS], self.set_keep); self.keep_seg.frame.pack(side='left'); self.keep_seg.set(self.cfg['keep'])
+        self.keep_hint = self.hint(p, '', pady=(4, 0))
         self.wipe_var = tk.BooleanVar(value=self.cfg['wipe_on_stop'])
-        tk.Checkbutton(c, text=t('opt.wipe'), variable=self.wipe_var, command=lambda: self.changed('wipe_on_stop', self.wipe_var.get()),
-                       bg=CARD, fg=FG, selectcolor=CARD2, activebackground=CARD, activeforeground=FG, font=ui.font(9), bd=0, highlightthickness=0).pack(anchor='w', pady=(6, 0))
-        bar = tk.Frame(wrap, bg=BG); bar.pack(fill='x', pady=(0, 8))
+        ttk.Checkbutton(p, text=t('opt.wipe'), variable=self.wipe_var, command=lambda: self.changed('wipe_on_stop', self.wipe_var.get())).pack(anchor='w', pady=(4, 8))
+        bar = ttk.Frame(p); bar.pack(fill='x', pady=(0, 6))
+        self.label(bar, t('search.hint') + ':', 10, FG).pack(side='left', padx=(0, 8))
         self.search_var = tk.StringVar(); self.search_var.trace_add('write', lambda *a: self.render_hist(force=True))
-        en = tk.Entry(bar, textvariable=self.search_var, bg=CARD2, fg=FG, insertbackground=FG, bd=0, highlightthickness=2, highlightbackground=CARD2, highlightcolor=ACC, font=ui.font(10))
-        en.pack(side='left', fill='x', expand=True, ipady=6)
-        self.label(bar, '🔍 ' + t('search.hint'), 8, FAINT, False, BG).pack(side='left', padx=(8, 0))
-        box = tk.Frame(wrap, bg=CARD2); box.pack(fill='both', expand=True)
-        self.hist_txt = tk.Text(box, height=12, width=52, bg=CARD2, fg=FG, bd=0, highlightthickness=0, wrap='word', padx=12, pady=10,
+        ttk.Entry(bar, textvariable=self.search_var).pack(side='left', fill='x', expand=True)
+        box = ttk.Frame(p); box.pack(fill='both', expand=True)
+        self.hist_txt = tk.Text(box, height=12, width=52, bg='#ffffff', fg=FG, relief='solid', bd=1, highlightthickness=0, wrap='word', padx=10, pady=8,
                                 font=ui.font(10), state='disabled', cursor='arrow', spacing3=4)
-        self.hist_txt.tag_configure('time', foreground=MUTED, font=ui.font(8)); self.hist_txt.tag_configure('tr', foreground='#b9b3ff')
-        self.hist_txt.tag_configure('hit', background='#5b4de0', foreground='#ffffff'); self.hist_txt.tag_configure('star_on', foreground=WARN, font=ui.font(11))
-        self.hist_txt.tag_configure('star_off', foreground=FAINT, font=ui.font(11)); self.hist_txt.tag_configure('marked', background='#2e2a52')
-        for i, col in enumerate(SPK_COLORS): self.hist_txt.tag_configure(f'spk{i}', foreground=col, font=ui.font(9, True))
-        sb = tk.Scrollbar(box, command=self.hist_txt.yview, bg=CARD2, troughcolor=CARD2, bd=0, highlightthickness=0, width=10)
-        self.hist_txt.configure(yscrollcommand=sb.set); sb.pack(side='right', fill='y'); self.hist_txt.pack(side='left', fill='both', expand=True)
-        r = tk.Frame(wrap, bg=BG); r.pack(fill='x', pady=(10, 14))
-        ui.Button(r, t('btn.copy'), self.copy_hist, 'primary', 9, 12, 6).pack(side='left')
-        ui.Button(r, t('btn.copy_marked'), lambda: self.copy_hist(True), 'ghost', 9, 12, 6).pack(side='left', padx=6)
-        ui.Button(r, t('btn.save_as'), self.save_hist, 'ghost', 9, 12, 6).pack(side='left')
-        ui.Button(r, t('btn.clear_now'), self.clear_hist, 'ghost', 9, 12, 6).pack(side='left', padx=6)
-        self.hist_info = self.label(r, '', 8, MUTED, False, BG); self.hist_info.pack(side='right')
+        self.hist_txt.tag_configure('time', foreground=MUTED, font=ui.font(8)); self.hist_txt.tag_configure('tr', foreground='#4338ca')
+        self.hist_txt.tag_configure('hit', background='#fde68a', foreground='#000000'); self.hist_txt.tag_configure('star_on', foreground='#d97706', font=ui.font(11))
+        self.hist_txt.tag_configure('star_off', foreground='#9ca3af', font=ui.font(11)); self.hist_txt.tag_configure('marked', background='#fef3c7')
+        for i, col in enumerate(SPK_DARK): self.hist_txt.tag_configure(f'spk{i}', foreground=col, font=ui.font(9, True))
+        sb = ttk.Scrollbar(box, command=self.hist_txt.yview); self.hist_txt.configure(yscrollcommand=sb.set)
+        sb.pack(side='right', fill='y'); self.hist_txt.pack(side='left', fill='both', expand=True)
+        r = ttk.Frame(p); r.pack(fill='x', pady=(8, 0))
+        ui.Button(r, t('btn.copy'), self.copy_hist).pack(side='left')
+        ui.Button(r, t('btn.copy_marked'), lambda: self.copy_hist(True)).pack(side='left', padx=6)
+        ui.Button(r, t('btn.save_as'), self.save_hist).pack(side='left')
+        ui.Button(r, t('btn.clear_now'), self.clear_hist).pack(side='left', padx=6)
+        self.hist_info = ui.label(r, '', 9, MUTED); self.hist_info.pack(side='right')
         self.update_keep_hint()
 
     def keep_label(self, v):
         return t('keep.off') if v == 0 else (t('keep.session') if v == SESSION else f'{v} min')
 
-    # --- pagina: samenvatting
+    # --- tabblad: samenvatting
     def _p_summary(self, p):
-        tk = self.tk
-        wrap = tk.Frame(p, bg=BG, padx=26); wrap.pack(fill='both', expand=True)
-        c = self.card(wrap, t('card.summary'), t('sum.how'))
-        self.sum_note = self.hint(c, '', pady=(0, 0))
-        self.sum_fix = ui.Button(c, t('btn.keep_session'), lambda: (self.set_keep(SESSION), self.keep_seg.set(SESSION)), 'ghost', 9, 12, 6)
-        box = tk.Frame(wrap, bg=CARD2); box.pack(fill='both', expand=True)
-        self.sum_txt = tk.Text(box, height=14, width=52, bg=CARD2, fg=FG, bd=0, highlightthickness=0, wrap='word', padx=14, pady=12, font=ui.font(10), state='disabled', spacing3=3)
+        tk, ttk = self.tk, self.ttk
+        self.label(p, t('sum.how'), 9, MUTED, wraplength=760, justify='left').pack(anchor='w')
+        self.sum_note = self.hint(p, '', pady=(6, 0))
+        self.sum_fix = ui.Button(p, t('btn.keep_session'), lambda: (self.set_keep(SESSION), self.keep_seg.set(SESSION)))
+        box = ttk.Frame(p); box.pack(fill='both', expand=True, pady=(8, 0))
+        self.sum_txt = tk.Text(box, height=14, width=52, bg='#ffffff', fg=FG, relief='solid', bd=1, highlightthickness=0, wrap='word', padx=12, pady=10, font=ui.font(10), state='disabled', spacing3=3)
         self.sum_txt.tag_configure('head', foreground=ACC, font=ui.font(10, True)); self.sum_txt.tag_configure('muted', foreground=MUTED)
-        sb = tk.Scrollbar(box, command=self.sum_txt.yview, bg=CARD2, troughcolor=CARD2, bd=0, highlightthickness=0, width=10)
-        self.sum_txt.configure(yscrollcommand=sb.set); sb.pack(side='right', fill='y'); self.sum_txt.pack(side='left', fill='both', expand=True)
-        r = tk.Frame(wrap, bg=BG); r.pack(fill='x', pady=(10, 14))
-        ui.Button(r, t('btn.make_summary'), lambda: self.make_summary(), 'primary', 9, 12, 6).pack(side='left')
-        ui.Button(r, t('btn.copy'), self.copy_summary, 'ghost', 9, 12, 6).pack(side='left', padx=6)
-        ui.Button(r, t('btn.save_as'), self.save_summary, 'ghost', 9, 12, 6).pack(side='left')
-        self.sum_info = self.label(r, '', 8, MUTED, False, BG); self.sum_info.pack(side='right')
+        sb = ttk.Scrollbar(box, command=self.sum_txt.yview); self.sum_txt.configure(yscrollcommand=sb.set)
+        sb.pack(side='right', fill='y'); self.sum_txt.pack(side='left', fill='both', expand=True)
+        r = ttk.Frame(p); r.pack(fill='x', pady=(8, 0))
+        ui.Button(r, t('btn.make_summary'), lambda: self.make_summary()).pack(side='left')
+        ui.Button(r, t('btn.copy'), self.copy_summary).pack(side='left', padx=6)
+        ui.Button(r, t('btn.save_as'), self.save_summary).pack(side='left')
+        self.sum_info = ui.label(r, '', 9, MUTED); self.sum_info.pack(side='right')
         self.render_summary()
 
-    # --- pagina: instellingen
+    # --- tabblad: instellingen (taal, sneltoetsen, RAM, sprekers, algemeen, modellen en opslag)
     def _p_settings(self, p):
-        tk = self.tk
+        tk, ttk = self.tk, self.ttk
         c = self.card(p, t('card.uilang'))
-        self.ui_seg = ui.Seg(c, [('nl', 'Nederlands', ''), ('en', 'English', '')], self.set_ui_lang, compact=True); self.ui_seg.frame.pack(fill='x'); self.ui_seg.set(self.cfg['ui_lang'])
+        self.ui_seg = ui.Choice(c, [('nl', 'Nederlands'), ('en', 'English')], self.set_ui_lang); self.ui_seg.frame.pack(anchor='w'); self.ui_seg.set(self.cfg['ui_lang'])
         c = self.card(p, t('card.hotkeys'), t('hk.desc'))
         self.sw_hk = self.toggle_row(c, t('hk.enable'), '', 'hotkeys_on', lambda v: self.apply_hotkeys())
         self.hk_vars, self.hk_status = {}, {}
         for act in hotkeys.DEFAULTS:
-            r = tk.Frame(c, bg=CARD); r.pack(fill='x', pady=4)
-            self.label(r, t('hk.' + act), 10, FG, True, width=26, anchor='w').pack(side='left')
+            r = ttk.Frame(c); r.pack(fill='x', pady=3)
+            self.label(r, t('hk.' + act), 10, FG, width=26, anchor='w').pack(side='left')
             v = tk.StringVar(value=self.cfg['hotkeys'][act]); self.hk_vars[act] = v
-            en = tk.Entry(r, textvariable=v, width=18, bg=CARD2, fg=FG, insertbackground=FG, bd=0, highlightthickness=2, highlightbackground=CARD2, highlightcolor=ACC, font=ui.font(10), justify='center')
-            en.pack(side='left', ipady=4); en.bind('<KeyPress>', lambda e, a=act: self.capture_hotkey(e, a))
-            st = self.label(r, '', 8, MUTED); st.pack(side='left', padx=10); self.hk_status[act] = st
-        r = tk.Frame(c, bg=CARD); r.pack(fill='x', pady=(8, 0))
-        ui.Button(r, t('hk.reset'), self.reset_hotkeys, 'ghost', 9, 12, 6).pack(side='left')
-        self.hint(c, t('hk.capture'))
-        self.refresh_hotkey_status()
+            en = ttk.Entry(r, textvariable=v, width=18, justify='center'); en.pack(side='left'); en.bind('<KeyPress>', lambda e, a=act: self.capture_hotkey(e, a))
+            st = ui.label(r, '', 9, MUTED); st.pack(side='left', padx=10); self.hk_status[act] = st
+        ui.Button(c, t('hk.reset'), self.reset_hotkeys).pack(anchor='w', pady=(8, 0))
+        self.hint(c, t('hk.capture')); self.refresh_hotkey_status()
         c = self.card(p, t('card.ram'), t('ram.desc'))
-        self.ram_seg = ui.Seg(c, [(k, t('ram.' + k), t('ram.' + k + '_sub')) for k in RAM_MODES], lambda v: (self.changed('ram_mode', v), self.update_ram_hint()))
-        self.ram_seg.frame.pack(fill='x'); self.ram_seg.set(self.cfg['ram_mode'])
-        self.ram_hint = self.hint(c); self.update_ram_hint()
+        self.ram_seg = ui.Choice(c, [(k, t('ram.' + k)) for k in RAM_MODES], lambda v: (self.changed('ram_mode', v), self.update_ram_hint()))
+        self.ram_seg.frame.pack(anchor='w'); self.ram_seg.set(self.cfg['ram_mode']); self.ram_hint = self.hint(c); self.update_ram_hint()
         c = self.card(p, t('card.speakers'), t('spk.desc'))
-        r = tk.Frame(c, bg=CARD); r.pack(fill='x', pady=4); self.label(r, t('spk.max'), 9, FG, False, width=22, anchor='w').pack(side='left')
-        s = ui.Seg(r, [(n, str(n), '') for n in (2, 3, 4, 5, 6)], lambda v: self.changed('max_speakers', v), compact=True); s.set(self.cfg['max_speakers']); s.frame.pack(side='left')
-        r = tk.Frame(c, bg=CARD); r.pack(fill='x', pady=4); self.label(r, t('spk.sens'), 9, FG, False, width=22, anchor='w').pack(side='left')
-        ui.Slider(r, 0.5, 2.0, self.cfg['spk_sens'], lambda x: self.changed('spk_sens', round(x, 2)), '{:.1f}×', res=0.1).pack(side='left', fill='x', expand=True)
+        self.form_row(c, t('spk.max'), lambda r: self._seg_in(r, [(n, str(n)) for n in (2, 3, 4, 5, 6)], self.cfg['max_speakers'], lambda v: self.changed('max_speakers', v)))
+        self.form_row(c, t('spk.sens'), lambda r: ui.Slider(r, 0.5, 2.0, self.cfg['spk_sens'], lambda x: self.changed('spk_sens', round(x, 2)), '{:.1f}×', res=0.1), True)
         self.hint(c, t('spk.note'))
         c = self.card(p, t('card.general'))
         self.toggle_row(c, t('opt.auto_summary'), t('opt.auto_summary_desc'), 'auto_summary')
         self.toggle_row(c, t('opt.win_topmost'), t('opt.win_topmost_desc'), 'win_topmost', lambda v: self.root.attributes('-topmost', bool(v)))
+        self._p_storage(p)
 
     def set_ui_lang(self, v):
         if self.running or v == self.cfg['ui_lang']: self.ui_seg.set(self.cfg['ui_lang']); return
         self.cfg['ui_lang'] = v; self.save(); set_lang(v); self.rebuild_ui()
 
     def rebuild_ui(self):
-        self._hist_sig = None; self._build(); self.show_tab('settings')
-        self.apply_hotkeys()
+        self._hist_sig = None; self._build(); self.show_tab('settings'); self.apply_hotkeys()
 
-    def update_ram_hint(self):
-        self.ram_hint.configure(text=t('ram.hint_' + self.cfg['ram_mode']))
+    def update_ram_hint(self): self.ram_hint.configure(text=t('ram.hint_' + self.cfg['ram_mode']))
 
-    # --- pagina: opslag
     def _p_storage(self, p):
         tk, ttk = self.tk, self.ttk
         c = self.card(p, t('card.space'))
-        self.sum_models = self.label(c, t('store.models', n='…'), 11, FG, True); self.sum_models.pack(anchor='w')
-        self.sum_prog = self.label(c, t('store.prog', n='…'), 11, FG, True); self.sum_prog.pack(anchor='w', pady=(2, 0))
-        self.sum_ram = self.label(c, t('store.ram', n='…'), 11, FG, True); self.sum_ram.pack(anchor='w', pady=(2, 0))
+        self.sum_models = self.label(c, t('store.models', n='…'), 10, FG); self.sum_models.pack(anchor='w')
+        self.sum_prog = self.label(c, t('store.prog', n='…'), 10, FG); self.sum_prog.pack(anchor='w', pady=(2, 0))
+        self.sum_ram = self.label(c, t('store.ram', n='…'), 10, FG); self.sum_ram.pack(anchor='w', pady=(2, 0))
         self.hint(c, t('store.note'))
         c = self.card(p, t('card.models'))
         self.rows = {}
         for k, title, short, mb, desc in MODEL_INFO:
-            r = tk.Frame(c, bg=CARD); r.pack(fill='x', pady=3)
-            txt = tk.Frame(r, bg=CARD); txt.pack(side='left', fill='x', expand=True)
+            r = ttk.Frame(c); r.pack(fill='x', pady=4)
+            txt = ttk.Frame(r); txt.pack(side='left', fill='x', expand=True)
             self.label(txt, self.model_title(k), 10, FG, True).pack(anchor='w')
-            st = self.label(txt, '', 8, MUTED, wraplength=430, justify='left'); st.pack(anchor='w')
+            st = self.label(txt, '', 9, MUTED, wraplength=470, justify='left'); st.pack(anchor='w')
             pb = ttk.Progressbar(r, length=90, mode='determinate', maximum=100)
-            b = ui.Button(r, t('btn.download'), lambda k=k: self.model_action(k), 'ghost', 9, 10, 5); b.pack(side='right')
+            b = ui.Button(r, t('btn.download'), lambda k=k: self.model_action(k)); b.pack(side='right')
             self.rows[k] = dict(status=st, btn=b, pb=pb, frame=r)
         self.extra_card = self.card(p, t('card.cleanup')); self.extra_card.pack_forget()
         self.extra_rows = {}
         for key, title in (('old', t('clean.old')), ('pip', t('clean.pip'))):
-            r = tk.Frame(self.extra_card, bg=CARD); self.extra_rows[key] = r
-            txt = tk.Frame(r, bg=CARD); txt.pack(side='left', fill='x', expand=True)
+            r = ttk.Frame(self.extra_card); self.extra_rows[key] = r
+            txt = ttk.Frame(r); txt.pack(side='left', fill='x', expand=True)
             self.label(txt, title, 10, FG, True).pack(anchor='w')
-            lab = self.label(txt, '', 8, MUTED, wraplength=430, justify='left'); lab.pack(anchor='w')
-            ui.Button(r, t('btn.cleanup'), lambda k=key: self.cleanup(k), 'ghost', 9, 10, 5).pack(side='right')
+            lab = self.label(txt, '', 9, MUTED, wraplength=470, justify='left'); lab.pack(anchor='w')
+            ui.Button(r, t('btn.cleanup'), lambda k=key: self.cleanup(k)).pack(side='right')
             self.extra_rows[key + '_label'] = lab
-        r = tk.Frame(p, bg=BG); r.pack(fill='x'); self.store_btns = r
-        ui.Button(r, t('btn.open_models'), lambda: (MODELS_DIR.mkdir(parents=True, exist_ok=True), self.open_dir(MODELS_DIR)), 'ghost', 9, 12, 6).pack(side='left')
-        ui.Button(r, t('btn.open_prog'), lambda: self.open_dir(INSTALL_DIR), 'ghost', 9, 12, 6).pack(side='left', padx=8)
-        foot = tk.Frame(p, bg=BG); foot.pack(fill='x', pady=(10, 14))
-        self.label(foot, t('ver_oss', v=VERSION), 8, MUTED, False, BG).pack(side='left')
-        lk = self.label(foot, t('licenses'), 8, ACC, True, BG); lk.pack(side='right'); lk.configure(cursor='hand2')
+        r = ttk.Frame(p); r.pack(fill='x'); self.store_btns = r
+        ui.Button(r, t('btn.open_models'), lambda: (MODELS_DIR.mkdir(parents=True, exist_ok=True), self.open_dir(MODELS_DIR))).pack(side='left')
+        ui.Button(r, t('btn.open_prog'), lambda: self.open_dir(INSTALL_DIR)).pack(side='left', padx=8)
+        foot = ttk.Frame(p); foot.pack(fill='x', pady=(10, 4))
+        self.label(foot, t('ver_oss', v=VERSION), 9, MUTED).pack(side='left')
+        lk = self.label(foot, t('licenses'), 9, ACC, True); lk.pack(side='right'); lk.configure(cursor='hand2')
         lk.bind('<Button-1>', lambda e: self.open_dir(BASE / 'THIRD_PARTY_NOTICES.txt'))
-
-    def show_tab(self, k):
-        for key, f in self.pages.items(): f.pack_forget()
-        self.pages[k].pack(fill='both', expand=True)
-        for key, (row, bar, ic, tx) in self.nav.items():
-            on = key == k
-            for wdg in (row, bar, ic, tx): wdg.configure(bg=CARD if on else SIDE)
-            bar.configure(bg=ACC if on else SIDE); ic.configure(fg=ACC if on else MUTED); tx.configure(fg=FG if on else MUTED)
-        self.tab = k; self.page_title.configure(text=t('nav.' + k))
-        if k == 'storage': threading.Thread(target=self.refresh_storage, daemon=True).start()
-        if k == 'transcript': self.render_hist(force=True)
-        if k == 'summary': self.render_summary()
 
     def open_dir(self, p):
         try: os.startfile(str(p))
@@ -1271,18 +1220,29 @@ class App:
         if self.hidden or self.paused: return
         spk = self.cur_spk if spk == 'cur' else spk
         label = self.spk_label(spk)
+        key = (label, committed, tentative, spk)
+        shown = self.ov.winfo_viewable()
+        if shown and key == getattr(self, '_last_render', None):         # niets veranderd: alleen de verberg-timer verlengen
+            self._arm_hide(); return
+        self._last_render = key
         total = len(label) + len(committed) + len(tentative) + 2
+        width = min(self.maxchars, max(14, total + 2))
+        if shown: width = max(width, int(self.txt.cget('width')))          # alleen breder worden tijdens een zin: de balk springt niet heen en weer
         self.txt.configure(state='normal'); self.txt.delete('1.0', 'end')
-        self.txt.configure(width=min(self.maxchars, max(14, total + 2)))
+        self.txt.configure(width=width)
         if label: self.txt.insert('end', label + ' ', f'spk{spk % len(SPK_COLORS)}')
         if committed: self.txt.insert('end', committed, 'c')
         if tentative: self.txt.insert('end', (' ' if committed else '') + tentative, 't')
         self.txt.update_idletasks()
         lines = self.txt.count('1.0', 'end-1c', 'displaylines')
         self.txt.configure(height=max(1, min(self.cfg['lines'], lines[0] if lines else 1)), state='disabled')
-        first = not self.ov.winfo_viewable()
-        self.ov.deiconify(); self.ov.attributes('-topmost', bool(self.cfg['ov_topmost'])); self.place_overlay()
-        if first or not self._ov_styled: self._ov_styled = True; self.apply_clickthrough()
+        if not shown:
+            self.ov.deiconify(); self.ov.attributes('-topmost', bool(self.cfg['ov_topmost']))
+        self.place_overlay()
+        if not shown or not self._ov_styled: self._ov_styled = True; self.apply_clickthrough()
+        self._arm_hide()
+
+    def _arm_hide(self):
         if self.hide_job: self.root.after_cancel(self.hide_job)
         self.hide_job = self.root.after(self._hold_ms, self.clear_caption)
 
@@ -1304,7 +1264,7 @@ class App:
         self.ov.geometry(f'+{max(0, int(cx - w / 2))}+{max(0, int(by - h))}')
 
     def clear_caption(self):
-        self.ov.withdraw(); self.done = []; self.cur = []; self.tent = ''
+        self.ov.withdraw(); self.done = []; self.cur = []; self.tent = ''; self._last_render = None
 
     def line_text(self):
         label = self.spk_label(self.cur_spk)
@@ -1580,7 +1540,7 @@ class App:
     def target_for(self, src):
         """In welke taal vertalen we tekst die in 'src' is gesproken? None = niet vertalen."""
         if self.two_way:
-            a, b = self.cfg['pair_a'], self.cfg['pair_b']
+            a, b = self.pair
             return b if src == a else (a if src == b else (a if src not in (None, 'auto') else None))
         return None if self.target == 'none' else self.target
 
@@ -1594,16 +1554,16 @@ class App:
         else: self.start()
 
     def lock_controls(self, on):
-        self._lock_combos(on); self.model_seg.lock(on); self.mode_seg.lock(on); self.audio_seg.lock(on)
+        self._lock_combos(on); self.model_seg.lock(on); self.audio_seg.lock(on)
 
     def _sync_running_ui(self):
-        self.btn.style('danger' if self.running else 'primary', t('btn.stop') if self.running else t('btn.start'))
+        self.btn.style(text=t('btn.stop') if self.running else t('btn.start'))
         self.lock_controls(self.running); self._sync_buttons()
 
     def start(self):
         two = self.cfg['two_way']
         source = 'auto' if two else self.cfg['src_lang']; key = self.cfg['model']
-        if two and self.cfg['pair_a'] == self.cfg['pair_b']:
+        if two and self.cfg['pair_a'] == self.cfg['tgt_lang']:
             from tkinter import messagebox
             messagebox.showinfo(t('lang.same_title'), t('lang.same_desc')); return
         repo = resolve_model(key, source == 'en')
@@ -1612,7 +1572,7 @@ class App:
             mb = INFO.get(repo, {}).get('mb', 150)
             if not messagebox.askyesno(t('dl.title'), t('dl.ask', name=self.model_title(repo), mb=mb)): return
         self.running = True; self.busy = True; self.paused = False
-        self.two_way = two; self.target = 'none' if two else self.cfg['tgt_lang']
+        self.two_way = two; self.target = 'none' if two else self.cfg['tgt_lang']; self.pair = (self.cfg['pair_a'], self.cfg['tgt_lang'])
         self.hero.configure(text=t('hero.loading')); self._sync_running_ui()
         self.set_chip(t('chip.loading'), WARN); self.set_status(t('status.preparing'))
         threading.Thread(target=self._boot, args=(source, repo, dict(self.cfg)), daemon=True).start()
@@ -1632,7 +1592,7 @@ class App:
             list(model.transcribe(np.zeros(SR, np.float32), beam_size=1, word_timestamps=True)[0])
             trim_memory()                      # laadpiek teruggeven aan Windows
             diar = speakers.Diarizer(cfg['max_speakers'], cfg['spk_sens']) if cfg['speakers'] else None
-            allowed = {cfg['pair_a'], cfg['pair_b']} if cfg['two_way'] else None
+            allowed = {cfg['pair_a'], cfg['tgt_lang']} if cfg['two_way'] else None
             loader = (lambda: load_model(repo, prof['threads'])) if prof['idle'] else None
             self.rec = Recognizer(model, device, source, self.q.put, profile=prof, loader=loader, diar=diar, allowed=allowed); self.rec.start()
             if self.translating: self.tr = Translator(self.target_for, self.q.put); self.tr.start()
@@ -1651,7 +1611,7 @@ class App:
         if rec: rec.running = False; threading.Thread(target=self._release, args=(rec,), daemon=True).start()
         if self.tr: self.tr.running = False; self.tr.ev.set(); self.tr = None
         self.hero.configure(text=t('hero.ready')); self._sync_running_ui()
-        self.clear_caption(); self.cur_spk = None; self.meter.coords(self.bar, 0, 0, 0, 6)
+        self.clear_caption(); self.cur_spk = None; self.meter['value'] = 0
         if self.sent: self.close_sentence(None)
         if summarize and self.cfg['auto_summary'] and was_running and not self.cfg['wipe_on_stop'] and len(self.hist) >= 6 and self.cfg['keep'] > 0:
             self.make_summary(auto=True); self.set_status(t('status.summary_ready'), 'ok'); self.show_tab('summary')
@@ -1697,8 +1657,7 @@ class App:
             if self.tab == 'storage': self.sum_ram.configure(text=t('store.ram', n=f'{ram_mb():.0f} MB'))
         if self.tick % 32 == 0 and self.cfg['ov_topmost'] and self.ov.winfo_viewable(): win_topmost(self.ov)   # blijft boven games en vensters
         if self.rec:
-            w = self.meter.winfo_width(); lvl = min(1.0, (self.rec.level ** 0.5) * 1.6)
-            self.meter.coords(self.bar, 0, 0, int(w * lvl), 6)
+            self.meter['value'] = min(1.0, (self.rec.level ** 0.5) * 1.6) * 100
         self.root.after(60, self.poll)
 
     def close(self):
