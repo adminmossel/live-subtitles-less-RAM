@@ -4,7 +4,7 @@ from pathlib import Path
 os.environ['APPDATA'] = tempfile.mkdtemp(); os.environ['LOCALAPPDATA'] = tempfile.mkdtemp()
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import numpy as np
-import audio_select, hotkeys, insights, quality, speakers, i18n
+import audio_select, cleanup, hotkeys, insights, quality, speakers, i18n
 
 SR = 16000
 def voice(f0, secs=2.0, formant=1.0):
@@ -124,6 +124,18 @@ class Quality(unittest.TestCase):
         silence = np.zeros(1000, np.float32); self.assertTrue(np.array_equal(quality.normalize_gain(silence), silence))
 
 
+class Cleanup(unittest.TestCase):
+    def test_tidy(self):
+        self.assertEqual(cleanup.tidy('hallo allemaal , dit is de de test .  we gaan beginnen'), 'Hallo allemaal, dit is de test. We gaan beginnen')
+        self.assertEqual(cleanup.tidy('ik denk uh dat het uhm goed is'), 'Ik denk dat het goed is')
+        self.assertEqual(cleanup.tidy('nee nee dat klopt niet'), 'Nee nee dat klopt niet')                  # bewuste herhaling blijft
+        self.assertEqual(cleanup.tidy('Ja.'), 'Ja.'); self.assertEqual(cleanup.tidy(''), '')
+    def test_tidy_is_fast(self):
+        s = 'dit is een lange zin met uh veel woorden de de erin ' * 6; t0 = time.perf_counter()
+        for _ in range(1000): cleanup.tidy(s)
+        self.assertLess((time.perf_counter() - t0) / 1000, 0.001)                                             # minder dan 1 ms per zin
+
+
 class I18n(unittest.TestCase):
     def test_same_keys_and_placeholders(self):
         import string
@@ -202,6 +214,30 @@ class RecognizerFlow(unittest.TestCase):
         while not loads and time.time() - t0 < 8: time.sleep(0.1)
         r.running = False
         self.assertTrue(loads, 'model niet teruggeladen bij spraak')
+    def test_auto_language_decides_quickly(self):
+        import app
+        class W:
+            def __init__(s, a, b, w): s.start, s.end, s.word, s.probability = a, b, w, 0.9
+        class Seg:
+            def __init__(s): s.no_speech_prob = 0.02; s.avg_logprob = -0.2; s.compression_ratio = 1.2; s.words = [W(0, .4, ' dit'), W(.4, .8, ' is'), W(.8, 1.2, ' een'), W(1.2, 1.6, ' test.')]
+        class Info: all_language_probs = [('nl', 0.93), ('en', 0.04), ('de', 0.01)]
+        class Model:
+            def transcribe(s, audio, **kw): return iter([Seg()]), Info()
+        msgs = []; r = app.Recognizer(Model(), 'CPU', 'auto', msgs.append)
+        r.feed(voice(150, 1.5)); r._pass()
+        self.assertEqual(r.lang, 'nl', 'taal niet meteen vastgezet bij 93% zekerheid')
+        self.assertTrue(msgs and msgs[-1][0] == 'words' and msgs[-1][1] is not None)
+    def test_auto_language_waits_when_unsure(self):
+        import app
+        class W:
+            def __init__(s, a, b, w): s.start, s.end, s.word, s.probability = a, b, w, 0.9
+        class Seg:
+            def __init__(s): s.no_speech_prob = 0.02; s.avg_logprob = -0.2; s.compression_ratio = 1.2; s.words = [W(0, .4, ' dit'), W(.4, .8, ' is'), W(.8, 1.2, ' test')]
+        class Info: all_language_probs = [('nl', 0.6), ('en', 0.4)]
+        class Model:
+            def transcribe(s, audio, **kw): return iter([Seg()]), Info()
+        r = app.Recognizer(Model(), 'CPU', 'auto', [].append); r.feed(voice(150, 1.5)); r._pass()
+        self.assertIsNone(r.lang); r._pass(); self.assertEqual(r.lang, 'nl')                                  # twijfel: pas na twee gelijke rondes
     def test_emitted_words_carry_speaker_slot(self):
         r = self.make(); r._send([(0, .4, 'hi')], [], 10, 1.0, spk=1)
         self.assertEqual(self.msgs[-1][0], 'words'); self.assertEqual(self.msgs[-1][-1], 1)

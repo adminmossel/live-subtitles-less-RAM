@@ -3,7 +3,7 @@ Spraakherkenning: faster-whisper (CTranslate2, CPU int8). Geluid: WASAPI loopbac
 import os, sys, re, gc, json, time, queue, shutil, types, threading, traceback, subprocess, urllib.request, urllib.parse
 from pathlib import Path
 import numpy as np
-import audio_select, hotkeys, insights, quality, speakers
+import audio_select, cleanup, hotkeys, insights, quality, speakers
 from i18n import t, set_lang, lang_name, lang_names, LANG_CODES
 
 VERSION = '1.1.0'
@@ -452,16 +452,18 @@ class Recognizer(threading.Thread):
     def _detect(self, info, nwords, voiced_secs):
         """Automatische taalherkenning: alleen de talen uit de lijst, pas vastzetten als twee rondes het eens zijn."""
         probs = getattr(info, 'all_language_probs', None)
-        if not probs or nwords < 3 or voiced_secs < 1.5: return
+        if not probs or nwords < 2 or voiced_secs < 0.8: return
         allowed = [(l, p) for l, p in probs if l in self.allowed]
         if not allowed: return
         tot = sum(p for _, p in allowed) or 1.0
         best, p = max(allowed, key=lambda x: x[1])
-        if p / tot < 0.7: self.cand = None; self.cand_n = 0; return
+        share = p / tot
+        if share < 0.55: self.cand = None; self.cand_n = 0; return
         if best == self.cand: self.cand_n += 1
         else: self.cand, self.cand_n = best, 1
-        if self.cand_n >= 2:
-            self.lang = best; log('taal vastgezet:', best)
+        # heel zeker: meteen vastzetten (geen extra rondes met dubbel rekenwerk); twijfel: twee rondes die het eens zijn
+        if share >= 0.85 or self.cand_n >= 2:
+            self.lang = best; log('taal vastgezet:', best, f'({share:.0%})')
 
     def _transcribe(self, audio, prompt, voiced_secs):
         audio = quality.normalize_gain(audio)
@@ -491,9 +493,6 @@ class Recognizer(threading.Thread):
         t0 = time.time()
         words, decided = self._transcribe(audio, prompt, voiced_secs)
         ms = int((time.time() - t0) * 1000); self.last_ms = ms
-        if self.device != 'GPU':                                       # slim: nauwkeuriger zoeken zolang het snel genoeg blijft
-            if ms > 900: self.beam = max(1, self.beam - 1)
-            elif ms < 400: self.beam = min(3, self.beam + 1)
         if not decided:
             # taal nog niet zeker: alleen grijze voorlopige tekst, nog niets definitief maken
             self._send([], [(0, 0, w[2]) for w in words], ms, len(audio) / SR); return
@@ -611,7 +610,7 @@ DEFAULTS = dict(
     font_family='Segoe UI Semibold', font_size=None, bold=False, fg='#ffffff', fg_tent='#9a9ab4', bg='#0c0c12', opacity=0.92,
     no_bg=False, width_pct=68, lines=3, align='center', ov_topmost=True, win_topmost=False, click_through=False,
     audio_mode='system', audio_last='system', cfg_ver=2, speakers=False, max_speakers=3, spk_sens=1.0, auto_summary=True,
-    ram_mode='normal', hotkeys_on=True, hotkeys=dict(hotkeys.DEFAULTS))
+    ram_mode='normal', tidy_text=True, hotkeys_on=True, hotkeys=dict(hotkeys.DEFAULTS))
 HEX = re.compile(r'^#[0-9a-fA-F]{6}$')
 
 
@@ -637,7 +636,7 @@ def sanitize(cfg):
     if cfg.get('audio_mode') not in ('auto', 'system', 'mic'): cfg['audio_mode'] = 'system'
     if cfg.get('audio_last') not in ('system', 'mic'): cfg['audio_last'] = 'system'
     if cfg.get('ram_mode') not in RAM_MODES: cfg['ram_mode'] = 'normal'
-    for k in ('two_way', 'wipe_on_stop', 'bold', 'no_bg', 'ov_topmost', 'win_topmost', 'click_through', 'speakers', 'auto_summary', 'hotkeys_on'):
+    for k in ('two_way', 'wipe_on_stop', 'bold', 'no_bg', 'ov_topmost', 'win_topmost', 'click_through', 'speakers', 'auto_summary', 'tidy_text', 'hotkeys_on'):
         cfg[k] = bool(cfg.get(k, d[k]))
     hk = dict(hotkeys.DEFAULTS)
     if isinstance(cfg.get('hotkeys'), dict): hk.update({k: v for k, v in cfg['hotkeys'].items() if k in hk and isinstance(v, str)})
@@ -1034,6 +1033,7 @@ class App:
         self.form_row(c, t('spk.sens'), lambda r: ui.Slider(r, 0.5, 2.0, self.cfg['spk_sens'], lambda x: self.changed('spk_sens', round(x, 2)), '{:.1f}×', res=0.1), True)
         self.hint(c, t('spk.note'))
         c = self.card(p, t('card.general'))
+        self.toggle_row(c, t('opt.tidy'), t('opt.tidy_desc'), 'tidy_text')
         self.toggle_row(c, t('opt.auto_summary'), t('opt.auto_summary_desc'), 'auto_summary')
         self.toggle_row(c, t('opt.win_topmost'), t('opt.win_topmost_desc'), 'win_topmost', lambda v: self.root.attributes('-topmost', bool(v)))
         self._p_storage(p)
@@ -1275,6 +1275,7 @@ class App:
         words = committed.split(' ')
         while len(committed) + len(self.tent) + 1 > limit and len(words) > 1:
             words.pop(0); committed = ' '.join(words)
+        if self.cfg['tidy_text']: committed = cleanup.tidy(committed)
         return committed, self.tent
 
     def _end_line(self, lang):
@@ -1299,7 +1300,7 @@ class App:
         committed, tentative = self.line_text()
         if ms:
             who = f' · {t("stats.lang", name=lang_name(lang))}' if lang and (self.cfg['src_lang'] == 'auto' or self.two_way) else ''
-            hint = '  ·  ' + t('stats.slow') if self.device == 'CPU' and ms > 2500 else ''
+            hint = '  ·  ' + t('stats.slow') if self.device == 'CPU' and ms > 1500 else ''
             self.stats.configure(text=f'{self.device}: {t("stats.recog")} {ms / 1000:.1f} s{who} · RAM {ram_mb():.0f} MB{hint}')
         if self.translating and self.tr:
             if committed or tentative: self.tr.ask((committed + ' ' + tentative).strip(), lang or 'auto')
@@ -1316,6 +1317,7 @@ class App:
     def close_sentence(self, lang):
         words, self.sent = self.sent, []
         text = ' '.join(w[2] for w in words).strip()
+        if self.cfg['tidy_text']: text = cleanup.tidy(text)
         if not text or self.cfg['keep'] <= 0: return
         self.eid += 1
         e = dict(id=self.eid, t0=words[0][0], t1=words[-1][1], wall=time.time(), text=text, tr=None, spk=self.sent_spk if self.cfg['speakers'] else None, mark=False, lang=lang)
