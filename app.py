@@ -36,6 +36,10 @@ REPOS = {'tiny': 'Systran/faster-whisper-tiny', 'base': 'Systran/faster-whisper-
          'turbo': 'mobiuslabsgmbh/faster-whisper-large-v3-turbo', 'tiny.en': 'Systran/faster-whisper-tiny.en',
          'base.en': 'Systran/faster-whisper-base.en', 'small.en': 'Systran/faster-whisper-small.en'}
 NEEDED = re.compile(r'^(config\.json|preprocessor_config\.json|model\.bin|tokenizer\.json|vocabulary\.(txt|json))$')
+STORE_URL = 'https://apps.microsoft.com/detail/9N22473SPQ9L'      # Store-ID uit docs/MICROSOFT_STORE.md
+GITHUB_URL = 'https://github.com/adminmossel/live-subtitles-less-RAM'
+AUTHOR = 'Tigran Massalt'
+BEAMS = {'fast': 1, 'better': 3, 'best': 5}        # zoekbreedte: meer = nauwkeuriger maar trager
 SESSION = 100000      # 'hele sessie' = bewaren tot je de app sluit (of zelf wist)
 KEEP_OPTIONS = [(0, 'Uit'), (1, '1 min'), (3, '3 min'), (10, '10 min'), (30, '30 min'), (SESSION, 'Hele sessie')]
 MAX_ENTRIES = 5000
@@ -426,14 +430,15 @@ class HypothesisBuffer:
         return r
 
 class Recognizer(threading.Thread):
-    def __init__(self, model, device, source, emit, profile=None, loader=None, diar=None, allowed=None):
+    def __init__(self, model, device, source, emit, profile=None, loader=None, diar=None, allowed=None, beam=1, vocab=''):
         super().__init__(daemon=True)
         self.model, self.device, self.source, self.emit = model, device, source, emit
         p = profile or RAM_MODES['normal']
         self.max_buf, self.trim_idle, self.unload_after = p['max_buf'], p['trim_idle'], p['idle']
         self.loader, self.diar, self.allowed = loader, diar, set(allowed or ALLOWED)
         self.paused = False
-        self.beam = 3 if device == 'GPU' else 1
+        self.beam_pref, self.vocab = max(1, int(beam)), (vocab or '').strip()
+        self.beam = max(3, self.beam_pref) if device == 'GPU' else self.beam_pref
         self.lock = threading.Lock(); self.audio = np.zeros(0, np.float32)
         self.offset = 0.0; self.total = 0; self.passed = 0; self.last_voice = 0; self.voiced = 0
         self.hyp = HypothesisBuffer(); self.pending = False; self.running = True
@@ -467,10 +472,12 @@ class Recognizer(threading.Thread):
 
     def _transcribe(self, audio, prompt, voiced_secs):
         audio = quality.normalize_gain(audio)
-        segs, info = self.model.transcribe(
-            audio, language=self.lang, beam_size=self.beam, best_of=1, temperature=0.0,
-            condition_on_previous_text=False, initial_prompt=prompt or None,
-            word_timestamps=True, vad_filter=False)
+        kw = dict(language=self.lang, beam_size=self.beam, best_of=1, temperature=0.0,
+                  condition_on_previous_text=False, initial_prompt=prompt or None, word_timestamps=True, vad_filter=False)
+        if self.vocab: kw['hotwords'] = self.vocab                       # eigen woorden en namen die vaak misgaan
+        try: segs, info = self.model.transcribe(audio, **kw)
+        except TypeError:                                                  # oudere faster-whisper kent hotwords niet: gewoon zonder
+            kw.pop('hotwords', None); segs, info = self.model.transcribe(audio, **kw)
         words, probs = [], []
         for sg in segs:
             if not quality.segment_ok(sg): continue
@@ -537,7 +544,7 @@ class Recognizer(threading.Thread):
             self.emit(('status', t('status.model_waking'), 'info'))
             model, device = self.loader()
             if model is None: raise RuntimeError('model niet geladen')
-            self.model, self.device = model, device; self.beam = 3 if self.device == 'GPU' else 1
+            self.model, self.device = model, device; self.beam = max(3, self.beam_pref) if self.device == 'GPU' else self.beam_pref
             self.emit(('status', t('status.live', device=self.device), 'ok')); return True
         except Exception:
             log(traceback.format_exc()); self.emit(('status', t('status.error_log'), 'err')); return False
@@ -610,7 +617,7 @@ DEFAULTS = dict(
     font_family='Segoe UI Semibold', font_size=None, bold=False, fg='#ffffff', fg_tent='#9a9ab4', bg='#0c0c12', opacity=0.92,
     no_bg=False, width_pct=68, lines=3, align='center', ov_topmost=True, win_topmost=False, click_through=False,
     audio_mode='system', audio_last='system', cfg_ver=2, speakers=False, max_speakers=3, spk_sens=1.0, auto_summary=True,
-    ram_mode='normal', tidy_text=True, hotkeys_on=True, hotkeys=dict(hotkeys.DEFAULTS))
+    ram_mode='normal', accuracy='fast', vocab='', tidy_text=True, hotkeys_on=True, hotkeys=dict(hotkeys.DEFAULTS))
 HEX = re.compile(r'^#[0-9a-fA-F]{6}$')
 
 
@@ -636,6 +643,8 @@ def sanitize(cfg):
     if cfg.get('audio_mode') not in ('auto', 'system', 'mic'): cfg['audio_mode'] = 'system'
     if cfg.get('audio_last') not in ('system', 'mic'): cfg['audio_last'] = 'system'
     if cfg.get('ram_mode') not in RAM_MODES: cfg['ram_mode'] = 'normal'
+    if cfg.get('accuracy') not in BEAMS: cfg['accuracy'] = 'fast'
+    cfg['vocab'] = re.sub(r'[,;\s]+', ' ', str(cfg.get('vocab') or '')).strip()[:200]
     for k in ('two_way', 'wipe_on_stop', 'bold', 'no_bg', 'ov_topmost', 'win_topmost', 'click_through', 'speakers', 'auto_summary', 'tidy_text', 'hotkeys_on'):
         cfg[k] = bool(cfg.get(k, d[k]))
     hk = dict(hotkeys.DEFAULTS)
@@ -730,7 +739,7 @@ class App:
             root.withdraw(); self.cfg['ui_lang'] = ask_language(root, guess_lang()); root.deiconify(); self.save()
         set_lang(self.cfg['ui_lang'])
         self.q = queue.Queue(); self.rec = self.audio_in = self.tr = None; self.running = False; self.hide_job = None
-        self.target = 'none'; self.two_way = False; self.pair = ('nl', 'en'); self.device = ''; self.busy = False; self.paused = False; self.hidden = False
+        self.target = 'none'; self.two_way = False; self.pair = ('nl', 'en'); self._ms_hist = []; self._advised = False; self.device = ''; self.busy = False; self.paused = False; self.hidden = False
         self.done = []; self.cur = []; self.tent = ''; self.cur_spk = None; self.sent_spk = None; self.downloaded = {}; self.dl_threads = set()
         self.hist = []; self.sent = []; self.tab = 'live'; self.tick = 0; self.hist_ver = 0; self._hist_sig = None; self.eid = 0
         self.summary_text = ''; self.audio_kind = None; self.hk_state = {}; self.hk = hotkeys.HotkeyManager(lambda a: self.q.put(('hotkey', a)))
@@ -840,12 +849,23 @@ class App:
         self.model_seg = ui.Choice(c, [(k, t('model.' + k)) for k in MAIN_MODELS], lambda v: self.changed('model', v))
         self.model_seg.frame.pack(fill='x'); self.model_seg.set(self.cfg['model'])
         self.model_hint = self.hint(c); self.update_hint()
+        self.form_row(c, t('acc.label'), lambda r: self._acc_choice(r), pady=(10, 2))
+        self.hint(c, t('acc.hint'), pady=(0, 0))
+        def vocab_row(r):
+            self.vocab_var = self.tk.StringVar(value=self.cfg['vocab']); en = self.ttk.Entry(r, textvariable=self.vocab_var, width=44)
+            for ev in ('<FocusOut>', '<Return>'): en.bind(ev, lambda e: self.changed('vocab', re.sub(r'[,;\s]+', ' ', self.vocab_var.get()).strip()[:200]))
+            return en
+        self.form_row(c, t('vocab.label'), vocab_row, pady=(10, 2)); self.hint(c, t('vocab.hint'), pady=(0, 0))
         c = self.card(p, t('card.display'))
         self.size_seg = ui.Choice(c, [(k, t('size.' + k)) for k in SIZES], self.quick_size)
         self.size_seg.frame.pack(fill='x'); self.size_seg.set(self.cfg['size'] if int(SIZES[self.cfg['size']] * 0.7) == self.cfg['font_size'] else None)
         self.hint(c, t('hint.drag') + '  ' + t('hint.design'))
         self.toggle_row(c, t('opt.speakers'), t('opt.speakers_desc'), 'speakers', self.set_speakers)
         self.hk_hint = self.hint(c, t('hint.hotkeys', **self.hk_names()), pady=(8, 0))
+
+    def _acc_choice(self, parent):
+        self.acc_seg = ui.Choice(parent, [(k, t('acc.' + k)) for k in BEAMS], lambda v: self.changed('accuracy', v)); self.acc_seg.set(self.cfg['accuracy'])
+        return self.acc_seg.frame
 
     def hk_names(self): return {k: self.cfg['hotkeys'][k] for k in hotkeys.DEFAULTS}
 
@@ -1036,7 +1056,17 @@ class App:
         self.toggle_row(c, t('opt.tidy'), t('opt.tidy_desc'), 'tidy_text')
         self.toggle_row(c, t('opt.auto_summary'), t('opt.auto_summary_desc'), 'auto_summary')
         self.toggle_row(c, t('opt.win_topmost'), t('opt.win_topmost_desc'), 'win_topmost', lambda v: self.root.attributes('-topmost', bool(v)))
+        c = self.card(p, t('card.about'))
+        self.label(c, t('about.by'), 10, FG, True).pack(anchor='w')
+        r = self.ttk.Frame(c); r.pack(fill='x', pady=(8, 0))
+        ui.Button(r, t('about.store'), lambda: self.open_url(STORE_URL)).pack(side='left')
+        ui.Button(r, t('about.source'), lambda: self.open_url(GITHUB_URL)).pack(side='left', padx=8)
         self._p_storage(p)
+
+    def open_url(self, url):
+        try:
+            import webbrowser; webbrowser.open(url)
+        except Exception: pass
 
     def set_ui_lang(self, v):
         if self.running or v == self.cfg['ui_lang']: self.ui_seg.set(self.cfg['ui_lang']); return
@@ -1144,6 +1174,7 @@ class App:
     def update_hint(self):
         k = self.cfg['model']; ok = self.downloaded.get(k)
         txt = t('modeld.' + k) + '. ' + (t('model.hint_have') if ok else t('model.hint_dl', mb=INFO[k]['mb']))
+        if k in ('tiny', 'base') and self.cfg['src_lang'] != 'en': txt += '\n' + t('model.rec')
         self.model_hint.configure(text=txt)
 
     def model_title(self, k): return t('model.' + k) if k in MAIN_MODELS else t('modelx.' + k)
@@ -1298,6 +1329,11 @@ class App:
             self._end_line(lang)
         self.tent = tent
         committed, tentative = self.line_text()
+        if ms and self.device != 'GPU' and self.cfg['model'] in ('tiny', 'base') and not self._advised:
+            self._ms_hist.append(ms)
+            if len(self._ms_hist) >= 12:
+                self._advised = True
+                if sorted(self._ms_hist)[len(self._ms_hist) // 2] < 350: self.set_status(t('advice.upgrade'), 'ok')
         if ms:
             who = f' · {t("stats.lang", name=lang_name(lang))}' if lang and (self.cfg['src_lang'] == 'auto' or self.two_way) else ''
             hint = '  ·  ' + t('stats.slow') if self.device == 'CPU' and ms > 1500 else ''
@@ -1556,7 +1592,7 @@ class App:
         else: self.start()
 
     def lock_controls(self, on):
-        self._lock_combos(on); self.model_seg.lock(on); self.audio_seg.lock(on)
+        self._lock_combos(on); self.model_seg.lock(on); self.audio_seg.lock(on); self.acc_seg.lock(on)
 
     def _sync_running_ui(self):
         self.btn.style(text=t('btn.stop') if self.running else t('btn.start'))
@@ -1573,7 +1609,7 @@ class App:
             from tkinter import messagebox
             mb = INFO.get(repo, {}).get('mb', 150)
             if not messagebox.askyesno(t('dl.title'), t('dl.ask', name=self.model_title(repo), mb=mb)): return
-        self.running = True; self.busy = True; self.paused = False
+        self.running = True; self.busy = True; self.paused = False; self._ms_hist = []; self._advised = False
         self.two_way = two; self.target = 'none' if two else self.cfg['tgt_lang']; self.pair = (self.cfg['pair_a'], self.cfg['tgt_lang'])
         self.hero.configure(text=t('hero.loading')); self._sync_running_ui()
         self.set_chip(t('chip.loading'), WARN); self.set_status(t('status.preparing'))
@@ -1596,7 +1632,7 @@ class App:
             diar = speakers.Diarizer(cfg['max_speakers'], cfg['spk_sens']) if cfg['speakers'] else None
             allowed = {cfg['pair_a'], cfg['tgt_lang']} if cfg['two_way'] else None
             loader = (lambda: load_model(repo, prof['threads'])) if prof['idle'] else None
-            self.rec = Recognizer(model, device, source, self.q.put, profile=prof, loader=loader, diar=diar, allowed=allowed); self.rec.start()
+            self.rec = Recognizer(model, device, source, self.q.put, profile=prof, loader=loader, diar=diar, allowed=allowed, beam=BEAMS[cfg['accuracy']], vocab=cfg['vocab']); self.rec.start()
             if self.translating: self.tr = Translator(self.target_for, self.q.put); self.tr.start()
             self.audio_in = AudioInput(self.rec.feed, cfg['audio_mode'], cfg['audio_last'], on_switch=lambda k: self.q.put(('audio', k)))
             kind = self.audio_in.start()

@@ -40,6 +40,20 @@ Werkt met alles wat je pc afspeelt: YouTube, Netflix, Teams, een video op je sch
 
 **Let op bij games:** de balk blijft boven games die in *venster* of *randloos venster* draaien. Bij *exclusief volledig scherm* kan Windows geen venster van een ander programma erboven tonen.
 
+### Nauwkeuriger maken
+De nauwkeurigheid hangt vooral af van het **model**. Dit zegt de beschikbare literatuur en documentatie van Whisper en `faster-whisper`:
+- **Modelgrootte telt het zwaarst**, vooral buiten het Engels. Voor Nederlands zijn *Snel* (tiny) en *Gebalanceerd* (base) vaak te onnauwkeurig; *Precies* (small) is een redelijke ondergrens en *Maximaal* (large-v3-turbo) is het nauwkeurigst maar zwaar. De app meet hoe snel je pc is en geeft een tip als er ruimte over is voor een groter model.
+- **Kies de gesproken taal** als je die weet: dat is nauwkeuriger en sneller dan *Automatisch*. Voor Engels gebruikt de app automatisch de Engelse modellen.
+- **Nauwkeurigheid (zoekbreedte):** *Beter* en *Best* laten het model meer mogelijke zinnen vergelijken. Dat helpt, maar kost rekentijd.
+- **Eigen woorden en namen:** vul namen of vakwoorden in die vaak fout gaan (doorgegeven als `hotwords`).
+- **Goed geluid:** zacht geluid wordt automatisch versterkt, en verzonnen tekst bij muziek of ruis wordt gefilterd.
+- Bewust niet toegevoegd: automatische grammaticacorrectie of herformulering. Dat vraagt een tweede taalmodel en maakt live ondertitels merkbaar trager en zwaarder. Er is wel een snelle opschoonstap (*Tekst opschonen*).
+
+## Over
+Gemaakt door **Tigran Massalt** uit Maple.
+- Microsoft Store: https://apps.microsoft.com/detail/9N22473SPQ9L
+- Broncode: https://github.com/adminmossel/live-subtitles-less-RAM
+
 ## Privacy
 Alles gebeurt op je eigen pc. Zie [PRIVACY.md](PRIVACY.md).
 

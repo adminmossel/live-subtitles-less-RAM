@@ -178,6 +178,12 @@ class AppCore(unittest.TestCase):
         p.write_text(json.dumps({'audio_mode': 'auto', 'audio_last': 'mic'}))                  # zoals de testversie 1.1 het bewaarde
         c = self.app.load_cfg(p); self.assertEqual((c['audio_mode'], c['audio_last']), ('system', 'system'))
         p.write_text(json.dumps({'audio_mode': 'mic', 'cfg_ver': 2})); self.assertEqual(self.app.load_cfg(p)['audio_mode'], 'mic')   # een bewuste keuze blijft
+    def test_accuracy_and_vocab_sanitized(self):
+        c = self.app.sanitize(dict(self.app.DEFAULTS, accuracy='turbo', vocab='  Tigran,  Massalt;; Maple  ' + 'x' * 300))
+        self.assertEqual(c['accuracy'], 'fast'); self.assertTrue(c['vocab'].startswith('Tigran Massalt Maple ')); self.assertLessEqual(len(c['vocab']), 200)
+    def test_store_link_matches_docs(self):
+        doc = (Path(__file__).resolve().parent.parent / 'docs' / 'MICROSOFT_STORE.md').read_text('utf-8')
+        self.assertIn(self.app.STORE_URL.rsplit('/', 1)[1], doc)
     def test_ram_profiles(self):
         R = self.app.RAM_MODES; self.assertGreater(R['normal']['max_buf'], R['eco']['max_buf']); self.assertGreater(R['eco']['max_buf'], R['max']['max_buf'])
         self.assertEqual((R['normal']['idle'], R['eco']['idle']), (0, 0)); self.assertGreater(R['max']['idle'], 0)
@@ -238,6 +244,22 @@ class RecognizerFlow(unittest.TestCase):
             def transcribe(s, audio, **kw): return iter([Seg()]), Info()
         r = app.Recognizer(Model(), 'CPU', 'auto', [].append); r.feed(voice(150, 1.5)); r._pass()
         self.assertIsNone(r.lang); r._pass(); self.assertEqual(r.lang, 'nl')                                  # twijfel: pas na twee gelijke rondes
+    def test_beam_and_hotwords_are_passed_and_old_versions_tolerated(self):
+        import app
+        calls = []
+        class Info: all_language_probs = [('en', 0.99)]
+        class Model:
+            def transcribe(s, audio, **kw): calls.append(kw); return iter([]), Info()
+        r = app.Recognizer(Model(), 'CPU', 'en', [].append, beam=5, vocab='Tigran Massalt')
+        r._transcribe(voice(150, 1.0), '', 1.0)
+        self.assertEqual((calls[-1]['beam_size'], calls[-1]['hotwords']), (5, 'Tigran Massalt'))
+        class Old:
+            def transcribe(s, audio, **kw):
+                if 'hotwords' in kw: raise TypeError('unexpected keyword hotwords')
+                calls.append(kw); return iter([]), Info()
+        r = app.Recognizer(Old(), 'CPU', 'en', [].append, vocab='x'); r._transcribe(voice(150, 1.0), '', 1.0)
+        self.assertNotIn('hotwords', calls[-1])
+        self.assertEqual(app.Recognizer(Model(), 'GPU', 'en', [].append, beam=1).beam, 3)
     def test_emitted_words_carry_speaker_slot(self):
         r = self.make(); r._send([(0, .4, 'hi')], [], 10, 1.0, spk=1)
         self.assertEqual(self.msgs[-1][0], 'words'); self.assertEqual(self.msgs[-1][-1], 1)

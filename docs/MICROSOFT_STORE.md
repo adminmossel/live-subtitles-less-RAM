@@ -22,6 +22,7 @@ De identiteit is ontvangen uit Partner Center voor **Live Subtitles windows**:
 - **Publisher display name** → `Adminmossel`
 - **Package Family Name** → `Adminmossel.LiveSubtitleswindows_m7bgmk6q8spag`
 - **Store ID** → `9N22473SPQ9L`
+- **Store-pagina** → https://apps.microsoft.com/detail/9N22473SPQ9L
 
 Deze waarden zijn geen zelfgekozen namen: ze moeten exact overeenkomen met Partner Center. De Store-reservering moet ook de naam **Live Ondertitels** toestaan.
 
