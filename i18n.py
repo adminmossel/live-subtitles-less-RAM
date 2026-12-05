@@ -93,7 +93,7 @@ NL = {
     'status.model_waking': 'Spraak gehoord: model wordt opnieuw geladen…',
     'status.summary_ready': 'Samenvatting is klaar (zie tabblad Samenvatting).',
     'status.locked': 'Ondertitels vergrendeld: muisklikken gaan er nu doorheen.', 'status.unlocked': 'Ondertitels ontgrendeld: je kunt ze weer slepen.',
-    'stats.lang': 'taal: {name}', 'stats.recog': 'herkenning', 'stats.slow': 'Duurt lang: kies "Snel"',
+    'stats.lang': 'taal: {name}', 'stats.recog': 'herkenning', 'stats.slow': 'Traag: kies bij Kwaliteit "Snel"',
     'dl.title': 'Model downloaden', 'dl.ask': 'Het model "{name}" (± {mb} MB) staat nog niet op je pc.\n\nHet wordt nu eenmalig gedownload en daarna bewaard. Je hoeft het nooit opnieuw te downloaden.\n\nDoorgaan?',
     # uiterlijk
     'card.preview': 'Voorbeeld', 'card.presets': 'Snelle stijlen', 'card.text': 'Tekst', 'card.bar': 'Ondertitelbalk', 'card.position': 'Positie en gedrag',
@@ -141,6 +141,7 @@ NL = {
     'ram.hint_max': 'Extra zuinig: 1 rekendraad, kortste buffer en het model gaat na 3 minuten stilte uit het geheugen (en laadt vanzelf terug zodra er weer gesproken wordt, met een paar seconden vertraging). Kies bij Snel of Gebalanceerd; Precies en Maximaal worden hierdoor traag.',
     'spk.desc': 'Herkent verschillende stemmen aan toonhoogte en stemkleur. Dit is een eenvoudige methode zonder extra model: het werkt het best bij 2 tot 3 duidelijk verschillende stemmen die niet door elkaar praten.',
     'spk.max': 'Maximaal aantal sprekers', 'spk.sens': 'Gevoeligheid', 'spk.note': 'Hoger = sneller een nieuwe spreker, maar ook meer kans dat één persoon in tweeën wordt gesplitst. Bij stemmen met bijna dezelfde toonhoogte kan de herkenning fouten maken.',
+    'opt.tidy': 'Tekst opschonen', 'opt.tidy_desc': 'Hoofdletters aan het begin van een zin, spaties en leestekens rechtzetten, stopwoordjes (uh, uhm) en dubbele woorden ("de de") weglaten. Dit is razendsnel; een echte grammaticacontrole zou de ondertitels trager maken.',
     'opt.auto_summary': 'Automatisch samenvatten bij stoppen', 'opt.auto_summary_desc': 'Maakt na een gesprek (vanaf 6 zinnen) een samenvatting en actiepunten. Niet als "Alles meteen wissen" aan staat.',
     'opt.win_topmost': 'Dit venster altijd bovenaan', 'opt.win_topmost_desc': 'Houdt het besturingsvenster boven andere programma\'s.',
     # opslag
@@ -206,7 +207,7 @@ EN = {
     'status.model_waking': 'Speech heard: reloading the model…',
     'status.summary_ready': 'Summary is ready (see the Summary tab).',
     'status.locked': 'Subtitles locked: mouse clicks now pass through.', 'status.unlocked': 'Subtitles unlocked: you can drag them again.',
-    'stats.lang': 'language: {name}', 'stats.recog': 'recognition', 'stats.slow': 'Taking long: choose "Fast"',
+    'stats.lang': 'language: {name}', 'stats.recog': 'recognition', 'stats.slow': 'Slow: choose "Fast" under Quality',
     'dl.title': 'Download model', 'dl.ask': 'The model "{name}" (± {mb} MB) is not on your PC yet.\n\nIt will now be downloaded once and kept. You never have to download it again.\n\nContinue?',
     'card.preview': 'Preview', 'card.presets': 'Quick styles', 'card.text': 'Text', 'card.bar': 'Subtitle bar', 'card.position': 'Position and behavior',
     'look.sample': 'This is an example of your subtitles.', 'look.preview_note': 'The bar on your screen also uses the transparency. Click "Show test on screen" to see the real result.',
@@ -250,6 +251,7 @@ EN = {
     'ram.hint_max': 'Extra economy: 1 compute thread, shortest buffer, and the model leaves memory after 3 minutes of silence (it reloads by itself when someone speaks again, with a delay of a few seconds). Choose Fast or Balanced; Precise and Maximum become slow.',
     'spk.desc': 'Recognizes different voices by pitch and tone. This is a simple method without an extra model: it works best with 2 to 3 clearly different voices that do not talk over each other.',
     'spk.max': 'Maximum number of speakers', 'spk.sens': 'Sensitivity', 'spk.note': 'Higher = a new speaker is detected sooner, but a single person is also more likely to be split in two. Voices with nearly the same pitch can be mixed up.',
+    'opt.tidy': 'Tidy up text', 'opt.tidy_desc': 'Fixes capital letters at the start of sentences, spaces and punctuation, and drops filler words (uh, um) and doubled words ("the the"). This is instant; a real grammar check would make the subtitles slower.',
     'opt.auto_summary': 'Summarize automatically when stopping', 'opt.auto_summary_desc': 'After a conversation (from 6 sentences) it makes a summary and action items. Not when "Clear everything right away" is on.',
     'opt.win_topmost': 'Keep this window on top', 'opt.win_topmost_desc': 'Keeps the control window above other programs.',
     'card.space': 'How much space does this take?', 'card.models': 'Models', 'card.cleanup': 'Clean up',
