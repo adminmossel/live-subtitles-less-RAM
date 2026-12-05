@@ -4,7 +4,7 @@ from pathlib import Path
 os.environ['APPDATA'] = tempfile.mkdtemp(); os.environ['LOCALAPPDATA'] = tempfile.mkdtemp()
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import numpy as np
-import audio_select, hotkeys, insights, speakers, i18n
+import audio_select, hotkeys, insights, quality, speakers, i18n
 
 SR = 16000
 def voice(f0, secs=2.0, formant=1.0):
@@ -81,19 +81,47 @@ class AutoSelector(unittest.TestCase):
         self.s = audio_select.AutoSelector(lambda a: self.out.append(float(a[0])), 'system', on_switch=self.sw.append, clock=lambda: self.t[0])
     def loud(self, v=0.1): return np.full(800, v, np.float32)
     def quiet(self): return np.zeros(800, np.float32)
-    def test_mic_used_when_system_silent(self):
-        self.s.feed('system', self.quiet()); self.s.feed('mic', self.loud(0.2))
-        self.assertEqual(self.s.active, 'mic'); self.assertEqual(self.sw, ['mic']); self.assertIn(0.2, [round(x, 1) for x in self.out])
-    def test_system_keeps_priority_while_it_has_sound(self):
-        self.s.feed('system', self.loud()); self.t[0] += 0.5; self.s.feed('mic', self.loud(0.3)); self.s.feed('system', self.loud())
-        self.assertEqual(self.s.active, 'system'); self.assertEqual(self.sw, [])
-    def test_switch_back_to_system_when_it_returns(self):
-        self.s.feed('mic', self.loud()); self.assertEqual(self.s.active, 'mic')
-        self.t[0] += 3; self.s.feed('system', self.loud()); self.assertEqual(self.s.active, 'system')
-    def test_no_flapping_when_both_short_pauses(self):
-        self.s.feed('system', self.loud()); self.t[0] += 1.0; self.s.feed('mic', self.loud()); self.assertEqual(self.s.active, 'system')
+    def feed_for(self, kind, arr, secs, step=0.1):
+        for _ in range(int(secs / step)): self.t[0] += step; self.s.feed(kind, arr)
+    def test_starts_on_system_like_the_old_version(self):
+        self.assertEqual(self.s.active, 'system')
+    def test_mic_only_after_long_system_silence_and_loud_mic(self):
+        self.feed_for('mic', self.loud(0.05), 3); self.assertEqual(self.s.active, 'system')          # nog geen 5 s stilte
+        self.feed_for('mic', self.loud(0.05), 4); self.assertEqual(self.s.active, 'mic'); self.assertEqual(self.sw, ['mic'])
+    def test_room_noise_never_switches(self):
+        self.feed_for('mic', self.loud(0.01), 30); self.assertEqual(self.s.active, 'system')
+    def test_system_sound_wins_immediately_even_with_noisy_mic(self):
+        self.feed_for('mic', self.loud(0.05), 8); self.assertEqual(self.s.active, 'mic')
+        for _ in range(5): self.t[0] += 0.1; self.s.feed('system', self.loud(0.1)); self.s.feed('mic', self.loud(0.05))
+        self.assertEqual(self.s.active, 'system')
     def test_inactive_audio_not_forwarded(self):
-        self.s.feed('system', self.loud(0.1)); self.out.clear(); self.s.feed('mic', self.quiet()); self.assertEqual(self.out, [])
+        self.s.feed('system', self.loud(0.1)); self.out.clear(); self.s.feed('mic', self.loud(0.05)); self.assertEqual(self.out, [])
+
+
+class Quality(unittest.TestCase):
+    def test_music_and_credit_hallucinations_blocked(self):
+        for bad in ('Muziek', '♪', '♪ Muziek ♪', '[Muziek]', '(music)', 'Applaus.', 'Music', '*applause*', 'Ondertitels door de Amara.org gemeenschap',
+                    'Ondertiteling door Stichting', 'Thanks for watching!', 'Bedankt voor het kijken.', 'Subtitles by the Amara.org community', '♪♪', '...'):
+            self.assertTrue(quality.is_hallucination(bad), bad)
+    def test_real_speech_is_kept(self):
+        for good in ('De muziek was gisteren erg hard.', 'Ik hou van muziek maken', 'We hebben ondertitels nodig voor de video.', 'Hallo allemaal.',
+                     'Can you play some music please', 'Dank je wel voor je hulp bij het project'):
+            self.assertFalse(quality.is_hallucination(good), good)
+    def test_loops(self):
+        self.assertTrue(quality.is_loop('ja ja ja ja ja ja ja')); self.assertTrue(quality.is_loop('dat is goed dat is goed dat is goed dat is goed'))
+        self.assertFalse(quality.is_loop('dat is goed want dat is ook zo en nee dat klopt niet'))
+    def test_segment_and_word_filters(self):
+        S = lambda nsp, lp, cr=1.0: type('S', (), dict(no_speech_prob=nsp, avg_logprob=lp, compression_ratio=cr))()
+        self.assertTrue(quality.segment_ok(S(0.05, -0.3))); self.assertFalse(quality.segment_ok(S(0.7, -0.9)))
+        self.assertFalse(quality.segment_ok(S(0.1, -1.5))); self.assertFalse(quality.segment_ok(S(0.1, -0.3, 3.0)))
+        w = [(0, 1, ' Hallo'), (1, 2, ' daar'), (2, 3, ' blub')]
+        self.assertEqual(quality.filter_words(w, [0.9, 0.8, 0.05])[0], w[:2])
+        self.assertEqual(quality.filter_words([(0, 1, ' Muziek')], [0.9])[0], [])
+    def test_gain_boosts_quiet_never_attenuates(self):
+        q = (np.sin(np.arange(16000) / 5) * 0.02).astype(np.float32); out = quality.normalize_gain(q)
+        self.assertGreater(float(np.abs(out).max()), 0.1); self.assertLessEqual(float(np.abs(out).max()), 1.0)
+        loud = (np.sin(np.arange(16000) / 5) * 0.8).astype(np.float32); self.assertTrue(np.array_equal(quality.normalize_gain(loud), loud))
+        silence = np.zeros(1000, np.float32); self.assertTrue(np.array_equal(quality.normalize_gain(silence), silence))
 
 
 class I18n(unittest.TestCase):
@@ -133,6 +161,11 @@ class AppCore(unittest.TestCase):
         txt = self.app.build_txt(es); self.assertIn('Hallo', txt); self.assertIn('★ Spreker 2: Hoi', txt); self.assertIn('↳ Hi', txt)
         self.assertEqual(self.app.build_txt(es, only_marked=True).count('Hallo'), 0)
         srt = self.app.build_srt(es); self.assertIn('00:00:00,000 -->', srt); self.assertIn('Spreker 2: Hoi', srt)
+    def test_audio_default_is_system_and_old_auto_is_reset(self):
+        p = Path(tempfile.mkdtemp()) / 'c.json'
+        p.write_text(json.dumps({'audio_mode': 'auto', 'audio_last': 'mic'}))                  # zoals de testversie 1.1 het bewaarde
+        c = self.app.load_cfg(p); self.assertEqual((c['audio_mode'], c['audio_last']), ('system', 'system'))
+        p.write_text(json.dumps({'audio_mode': 'mic', 'cfg_ver': 2})); self.assertEqual(self.app.load_cfg(p)['audio_mode'], 'mic')   # een bewuste keuze blijft
     def test_ram_profiles(self):
         R = self.app.RAM_MODES; self.assertGreater(R['normal']['max_buf'], R['eco']['max_buf']); self.assertGreater(R['eco']['max_buf'], R['max']['max_buf'])
         self.assertEqual((R['normal']['idle'], R['eco']['idle']), (0, 0)); self.assertGreater(R['max']['idle'], 0)
