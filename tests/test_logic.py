@@ -136,6 +136,19 @@ class Cleanup(unittest.TestCase):
         self.assertLess((time.perf_counter() - t0) / 1000, 0.001)                                             # minder dan 1 ms per zin
 
 
+class Manifest(unittest.TestCase):
+    """MakeAppx is streng op de volgorde in <Capabilities>: DeviceCapability moet na de andere capabilities komen."""
+    def test_capabilities_order_and_identity_untouched(self):
+        import re
+        s = (Path(__file__).resolve().parent.parent / 'packaging' / 'msix' / 'AppxManifest.xml.template').read_text('utf-8')
+        body = re.search(r'<Capabilities>(.*?)</Capabilities>', s, re.S).group(1)
+        names = re.findall(r'<(\w+:)?(Capability|DeviceCapability)\b', body)
+        kinds = [(p or '') + n for p, n in names]
+        self.assertEqual(kinds, ['Capability', 'rescap:Capability', 'DeviceCapability'])
+        self.assertIn('Name="__PACKAGE_NAME__"', s); self.assertIn('Publisher="__PUBLISHER__"', s)
+        import xml.dom.minidom as m; m.parseString(s.replace('__', 'x'))
+
+
 class I18n(unittest.TestCase):
     def test_same_keys_and_placeholders(self):
         import string
