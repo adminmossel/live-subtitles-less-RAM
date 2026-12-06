@@ -44,6 +44,11 @@ New-Item (Join-Path $stage 'Assets') -ItemType Directory -Force | Out-Null
 New-Item $outDir -ItemType Directory -Force | Out-Null
 Copy-Item (Join-Path $source '*') $stage -Recurse -Force
 
+# Voorbereide, geoptimaliseerde logo-formaten (alle schalen en taakbalkformaten, zie tools\make_assets.py).
+$prebuiltAssets = Join-Path $PSScriptRoot 'msix\Assets'
+if (Test-Path (Join-Path $prebuiltAssets 'StoreLogo.png')) {
+    Copy-Item (Join-Path $prebuiltAssets '*.png') (Join-Path $stage 'Assets') -Force
+} else {
 # Create the exact image dimensions required by the package manifest from the app icon.
 Add-Type -AssemblyName System.Drawing
 $iconPath = Join-Path (Get-Location) 'icon.png'
@@ -68,6 +73,7 @@ try {
         } finally { $bitmap.Dispose() }
     }
 } finally { $sourceImage.Dispose() }
+}
 
 $manifest = Get-Content $manifestTemplate -Raw
 $replacements = @{

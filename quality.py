@@ -74,3 +74,35 @@ def normalize_gain(audio, target=0.5, max_gain=8.0):
     p = float(np.percentile(np.abs(a), 99.5))
     if p < 0.004 or p >= target: return a                           # (bijna) stilte of al luid genoeg
     return np.clip(a * min(max_gain, target / p), -1.0, 1.0)
+
+
+# ---- controle op twijfel en onzin (snel: alleen rekenwerk op de uitkomst, geen extra model)
+LATIN_LANGS = {'nl', 'en', 'de', 'fr', 'es', 'it', 'pt', 'tr', 'pl'}
+STABLE_PROB = 0.5             # onzekere woorden worden pas getoond als ze bevestigd zijn (voorkomt heen-en-weer springen)
+
+
+def mean(probs): return sum(probs) / len(probs) if probs else 0.0
+
+
+def script_ok(text, lang):
+    """Chinese, Russische of Arabische tekens in een tekst die Latijns hoort te zijn: klassieke Whisper-fout bij ruis of muziek."""
+    if lang not in LATIN_LANGS or not text: return True
+    letters = [c for c in text if c.isalpha()]
+    if not letters: return True
+    bad = sum(1 for c in letters if ord(c) > 0x24F and not (0x1E00 <= ord(c) <= 0x1EFF))
+    return bad / len(letters) < 0.25
+
+
+def doubtful(probs):
+    """Is dit resultaat onzeker genoeg om het nog één keer, nauwkeuriger, te laten controleren?"""
+    if len(probs) < 3: return False
+    return mean(probs) < 0.62 or sum(1 for p in probs if p < 0.4) / len(probs) >= 0.3
+
+
+def stable_prefix(buffer, probmap, threshold=STABLE_PROB):
+    """Van de voorlopige woorden alleen het stuk vooraan tonen dat het model zeker genoeg vindt."""
+    out = []
+    for w in buffer:
+        if probmap.get(round(w[0], 2), 1.0) < threshold: break
+        out.append(w)
+    return out

@@ -124,6 +124,18 @@ class Quality(unittest.TestCase):
         silence = np.zeros(1000, np.float32); self.assertTrue(np.array_equal(quality.normalize_gain(silence), silence))
 
 
+class Doubt(unittest.TestCase):
+    def test_script_filter(self):
+        self.assertFalse(quality.script_ok('这是一个测试 句子 hello', 'nl')); self.assertFalse(quality.script_ok('Привет как дела', 'en'))
+        self.assertTrue(quality.script_ok('Dit is een zin met é en ï', 'nl')); self.assertTrue(quality.script_ok('Merhaba nasılsın ğş', 'tr'))
+        self.assertTrue(quality.script_ok('これはテスト', 'ja')); self.assertTrue(quality.script_ok('anything', None))
+    def test_doubtful_and_stable_prefix(self):
+        self.assertFalse(quality.doubtful([0.9, 0.95, 0.8, 0.9])); self.assertTrue(quality.doubtful([0.5, 0.4, 0.6, 0.55])); self.assertFalse(quality.doubtful([0.1]))
+        buf = [(1.0, 1.2, 'a'), (1.2, 1.4, 'b'), (1.4, 1.6, 'c')]
+        self.assertEqual(quality.stable_prefix(buf, {1.0: 0.9, 1.2: 0.3, 1.4: 0.99}), buf[:1])         # stopt bij het eerste onzekere woord
+        self.assertEqual(quality.stable_prefix(buf, {}), buf)
+
+
 class Cleanup(unittest.TestCase):
     def test_tidy(self):
         self.assertEqual(cleanup.tidy('hallo allemaal , dit is de de test .  we gaan beginnen'), 'Hallo allemaal, dit is de test. We gaan beginnen')
@@ -147,6 +159,30 @@ class Manifest(unittest.TestCase):
         self.assertEqual(kinds, ['Capability', 'rescap:Capability', 'DeviceCapability'])
         self.assertIn('Name="__PACKAGE_NAME__"', s); self.assertIn('Publisher="__PUBLISHER__"', s)
         import xml.dom.minidom as m; m.parseString(s.replace('__', 'x'))
+
+
+class Assets(unittest.TestCase):
+    """De logo-formaten voor de MSIX en de Store moeten bestaan, de juiste afmetingen hebben en het ontwerp niet wijzigen."""
+    ROOT = Path(__file__).resolve().parent.parent
+    def setUp(self):
+        try: import PIL  # noqa
+        except ImportError: self.skipTest('Pillow niet geïnstalleerd')
+    def test_manifest_assets_exist_with_exact_sizes(self):
+        from PIL import Image
+        A = self.ROOT / 'packaging' / 'msix' / 'Assets'
+        for name, n in (('StoreLogo.png', 50), ('Square150x150Logo.png', 150), ('Square44x44Logo.png', 44), ('Square44x44Logo.scale-200.png', 88),
+                        ('Square44x44Logo.targetsize-32_altform-unplated.png', 32), ('Square150x150Logo.scale-400.png', 600)):
+            im = Image.open(A / name); self.assertEqual(im.size, (n, n), name); self.assertEqual(im.mode, 'RGBA', name)
+        self.assertEqual(Image.open(self.ROOT / 'store-assets' / 'StoreIcon-300x300.png').size, (300, 300))
+    def test_downscale_keeps_design_and_transparency(self):
+        from PIL import Image
+        src = Image.open(self.ROOT / 'icon.png').convert('RGBA'); small = Image.open(self.ROOT / 'packaging' / 'msix' / 'Assets' / 'Square150x150Logo.png').convert('RGBA')
+        ref = src.resize((150, 150), Image.LANCZOS); self.assertEqual(small.getpixel((0, 0))[3], 0)               # transparante hoek blijft transparant
+        diff = sum(abs(a - b) for pa, pb in zip(small.getdata(), ref.getdata()) for a, b in zip(pa[:3], pb[:3]) if pa[3] > 250) / max(1, sum(1 for p in small.getdata() if p[3] > 250))
+        self.assertLess(diff, 12)                                                                                    # gemiddeld nauwelijks verschil met een gewone verkleining
+    def test_ico_has_all_sizes(self):
+        from PIL import Image
+        self.assertTrue({(16, 16), (20, 20), (24, 24), (32, 32), (40, 40), (48, 48), (256, 256)} <= set(Image.open(self.ROOT / 'icon.ico').info['sizes']))
 
 
 class I18n(unittest.TestCase):
@@ -273,6 +309,37 @@ class RecognizerFlow(unittest.TestCase):
         r = app.Recognizer(Old(), 'CPU', 'en', [].append, vocab='x'); r._transcribe(voice(150, 1.0), '', 1.0)
         self.assertNotIn('hotwords', calls[-1])
         self.assertEqual(app.Recognizer(Model(), 'GPU', 'en', [].append, beam=1).beam, 3)
+    def _fake(self, calls, results):
+        class W:
+            def __init__(s, a, b, w, p): s.start, s.end, s.word, s.probability = a, b, w, p
+        class Seg:
+            def __init__(s, ws): s.no_speech_prob = 0.02; s.avg_logprob = -0.3; s.compression_ratio = 1.2; s.words = [W(i * .3, i * .3 + .25, w, p) for i, (w, p) in enumerate(ws)]
+        class Info: all_language_probs = [('nl', 0.99)]
+        class M:
+            def transcribe(s, audio, **kw): calls.append(kw['beam_size']); return iter([Seg(results[min(len(calls) - 1, len(results) - 1)])]), Info()
+        return M()
+    def test_recheck_only_when_doubtful_and_fast_and_picks_better(self):
+        import app
+        weak = [(' ik', .5), (' eet', .4), (' appel', .5), (' vandaag', .45)]; good = [(' ik', .9), (' eet', .9), (' een', .85), (' appel', .9)]
+        calls = []; r = app.Recognizer(self._fake(calls, [weak, good]), 'CPU', 'nl', [].append); r.last_ms = 300
+        words, decided, probs = r._transcribe(voice(150, 1.0), '', 1.0)
+        self.assertEqual(calls, [1, 5]); self.assertEqual([w[2].strip() for w in words], ['ik', 'eet', 'een', 'appel']); self.assertEqual(r.rechecks, 1)
+        calls2 = []; r = app.Recognizer(self._fake(calls2, [weak, good]), 'CPU', 'nl', [].append); r.last_ms = 1500      # pc te traag: geen nacheck
+        r._transcribe(voice(150, 1.0), '', 1.0); self.assertEqual(calls2, [1])
+        calls3 = []; r = app.Recognizer(self._fake(calls3, [good]), 'CPU', 'nl', [].append); r.last_ms = 300               # zeker: geen nacheck
+        r._transcribe(voice(150, 1.0), '', 1.0); self.assertEqual(calls3, [1])
+        calls4 = []; r = app.Recognizer(self._fake(calls4, [weak, good]), 'CPU', 'nl', [].append, recheck=False); r.last_ms = 300
+        r._transcribe(voice(150, 1.0), '', 1.0); self.assertEqual(calls4, [1])
+    def test_wrong_script_is_dropped_when_language_known(self):
+        import app
+        zh = [(' 这是', .9), (' 一个', .9), (' 测试', .9)]
+        r = app.Recognizer(self._fake([], [zh]), 'CPU', 'nl', [].append); self.assertEqual(r._transcribe(voice(150, 1.0), '', 1.0)[0], [])
+    def test_unsure_tentative_words_are_hidden_until_confirmed(self):
+        import app
+        msgs = []; seq = [[(' dit', .9), (' is', .9), (' een', .3), (' test', .9)]] * 2
+        calls = []; r = app.Recognizer(self._fake(calls, seq), 'CPU', 'nl', msgs.append, recheck=False); r.feed(voice(150, 1.5)); r._pass()
+        self.assertEqual(msgs[-1][2], 'dit is')                                   # ' een' is onzeker: dat en alles erna wacht op bevestiging
+        r._pass(); self.assertEqual([w[2] for w in msgs[-1][1]], ['dit', 'is', 'een', 'test'][:len(msgs[-1][1])])
     def test_emitted_words_carry_speaker_slot(self):
         r = self.make(); r._send([(0, .4, 'hi')], [], 10, 1.0, spk=1)
         self.assertEqual(self.msgs[-1][0], 'words'); self.assertEqual(self.msgs[-1][-1], 1)

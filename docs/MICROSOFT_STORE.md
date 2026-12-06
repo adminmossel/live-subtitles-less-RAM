@@ -69,3 +69,7 @@ De volgende zaken moeten op een echte Windows-installatie uit de Store worden ge
 - [MSIX package requirements](https://learn.microsoft.com/windows/apps/publish/publish-your-app/package-version-numbering)
 - [Store readiness checklist](https://learn.microsoft.com/windows/apps/publish/store-readiness-checklist)
 - [Upload MSIX app packages](https://learn.microsoft.com/windows/apps/publish/publish-your-app/msix/upload-app-packages)
+
+## Store-afbeeldingen
+1. Logo's: `python tools/make_assets.py` (staan al in `packaging/msix/Assets`; het MSIX-script gebruikt ze automatisch). Voor de Store-listing upload je `store-assets/StoreIcon-300x300.png`.
+2. Screenshots: `pip install pillow` en dan `python tools/make_screenshots.py` op Windows. Upload de PNG's uit `store-screenshots/nl` en `store-screenshots/en` (min. 1366x768, max. 10 per taal).

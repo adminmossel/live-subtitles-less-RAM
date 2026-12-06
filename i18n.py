@@ -41,7 +41,7 @@ NAMES = {
 
 NL = {
     # navigatie en algemeen
-    'nav.live': 'Ondertitels', 'nav.look': 'Uiterlijk', 'nav.transcript': 'Transcript', 'nav.summary': 'Samenvatting',
+    'tagline': 'Live ondertitels en vertaling voor alles wat je pc afspeelt', 'nav.live': 'Ondertitels', 'nav.look': 'Uiterlijk', 'nav.transcript': 'Transcript', 'nav.summary': 'Samenvatting',
     'nav.storage': 'Opslag & modellen', 'nav.settings': 'Instellingen',
     'ver': 'Versie {v}', 'ver_oss': 'Versie {v} · open source (MIT)', 'licenses': 'Licenties en bronvermelding',
     'chip.stopped': 'Gestopt', 'chip.live': 'Live', 'chip.loading': 'Laden…', 'chip.error': 'Fout', 'chip.paused': 'Gepauzeerd',
@@ -78,6 +78,8 @@ NL = {
     'acc.label': 'Nauwkeurigheid', 'acc.fast': 'Snel', 'acc.better': 'Beter (iets trager)', 'acc.best': 'Best (merkbaar trager)',
     'acc.hint': 'Laat het model meer mogelijke zinnen vergelijken voordat het kiest. Nauwkeuriger, maar het kost rekentijd. Kijk onder de startknop hoe lang een herkenningsronde duurt: blijft dat onder ongeveer 1 seconde, dan is het veilig. Geldt vanaf de volgende start.',
     'vocab.label': 'Eigen woorden en namen', 'vocab.hint': 'Namen, merken of vakwoorden die vaak fout gaan, gescheiden door spaties (bijvoorbeeld: Tygo Massalt Kubernetes). Geldt vanaf de volgende start.',
+    'opt.recheck': 'Dubbele controle bij twijfel', 'opt.recheck_desc': 'Is het model onzeker over een stukje, dan controleert het dat meteen nog één keer nauwkeuriger voordat het getoond wordt. Gebeurt alleen bij twijfel en alleen als je pc snel genoeg is.',
+    'opt.stable': 'Stabiele weergave', 'opt.stable_desc': 'Onzekere woorden verschijnen pas als ze bevestigd zijn. De ondertitel springt daardoor minder heen en weer.',
     'advice.upgrade': 'Je pc is snel genoeg voor meer nauwkeurigheid: kies bij Kwaliteit "Precies".',
     'card.about': 'Over', 'about.by': 'Gemaakt door Tygo Massalt uit Meppel.', 'about.store': 'Microsoft Store-pagina', 'about.source': 'Broncode op GitHub',
     'model.on_pc': '✓ op je pc', 'model.hint_have': 'Staat al op je pc, geen download nodig.',
@@ -163,7 +165,7 @@ NL = {
 }
 
 EN = {
-    'nav.live': 'Ondertitels', 'nav.look': 'Appearance', 'nav.transcript': 'Transcript', 'nav.summary': 'Summary',
+    'tagline': 'Live subtitles and translation for everything your PC plays', 'nav.live': 'Subtitles', 'nav.look': 'Appearance', 'nav.transcript': 'Transcript', 'nav.summary': 'Summary',
     'nav.storage': 'Storage & models', 'nav.settings': 'Settings',
     'ver': 'Version {v}', 'ver_oss': 'Version {v} · open source (MIT)', 'licenses': 'Licenses and attribution',
     'chip.stopped': 'Stopped', 'chip.live': 'Live', 'chip.loading': 'Loading…', 'chip.error': 'Error', 'chip.paused': 'Paused',
@@ -199,6 +201,8 @@ EN = {
     'acc.label': 'Accuracy', 'acc.fast': 'Fast', 'acc.better': 'Better (a bit slower)', 'acc.best': 'Best (noticeably slower)',
     'acc.hint': 'Lets the model compare more candidate sentences before choosing. More accurate, but it costs processing time. Under the start button you see how long a recognition round takes: if it stays under about 1 second, it is safe. Applies from the next start.',
     'vocab.label': 'Custom words and names', 'vocab.hint': 'Names, brands or jargon that often go wrong, separated by spaces (for example: Tygo Massalt Kubernetes). Applies from the next start.',
+    'opt.recheck': 'Double check when unsure', 'opt.recheck_desc': 'If the model is unsure about a piece, it immediately checks it once more, more accurately, before showing it. Only happens when unsure and only if your PC is fast enough.',
+    'opt.stable': 'Stable display', 'opt.stable_desc': 'Uncertain words only appear once confirmed. The subtitle jumps around less.',
     'advice.upgrade': 'Your PC is fast enough for more accuracy: choose "Precise" under Quality.',
     'card.about': 'About', 'about.by': 'Made by Tygo Massalt from Meppel.', 'about.store': 'Microsoft Store page', 'about.source': 'Source code on GitHub',
     'model.on_pc': '✓ on your PC', 'model.hint_have': 'Already on your PC, no download needed.',

@@ -52,6 +52,26 @@ class Button(ttk.Button):
         if enabled is not None: self.state(['!disabled'] if enabled else ['disabled'])
 
 
+class AccentButton(tk.Label):
+    """Grote opvallende knop in de kleur van het logo (start) of rood (stop)."""
+    KINDS = {'primary': ('#5b4bd6', '#4a3bc0'), 'danger': ('#c42b1c', '#a52314')}
+
+    def __init__(self, parent, text, command, kind='primary', **_):
+        self.kind = kind; self.command = command; self.enabled = True
+        bg, self.hover = self.KINDS[kind]
+        super().__init__(parent, text=text, bg=bg, fg='#ffffff', font=font(13, True), padx=30, pady=11, cursor='hand2')
+        self.bind('<Enter>', lambda e: self.enabled and tk.Label.configure(self, bg=self.KINDS[self.kind][1]))
+        self.bind('<Leave>', lambda e: tk.Label.configure(self, bg=self.KINDS[self.kind][0] if self.enabled else '#b8b8c8'))
+        self.bind('<Button-1>', lambda e: self.enabled and self.command and self.command())
+
+    def style(self, kind=None, text=None, enabled=None):
+        if kind: self.kind = kind
+        if enabled is not None: self.enabled = enabled
+        kw = dict(bg=self.KINDS[self.kind][0] if self.enabled else '#b8b8c8', cursor='hand2' if self.enabled else 'arrow')
+        if text is not None: kw['text'] = text
+        tk.Label.configure(self, **kw)
+
+
 class Check(ttk.Checkbutton):
     """Keuzevakje; command krijgt True/False."""
     def __init__(self, parent, text, value=False, command=None):

@@ -47,7 +47,12 @@ De nauwkeurigheid hangt vooral af van het **model**. Dit zegt de beschikbare lit
 - **Nauwkeurigheid (zoekbreedte):** *Beter* en *Best* laten het model meer mogelijke zinnen vergelijken. Dat helpt, maar kost rekentijd.
 - **Eigen woorden en namen:** vul namen of vakwoorden in die vaak fout gaan (doorgegeven als `hotwords`).
 - **Goed geluid:** zacht geluid wordt automatisch versterkt, en verzonnen tekst bij muziek of ruis wordt gefilterd.
+- **Snelle nacheck bij twijfel (zonder stotter):** is het model onzeker over een stukje, dan controleert het dat direct nog één keer met bredere zoekbreedte en neemt de zekerste uitkomst. Dit gebeurt alleen bij twijfel en alleen als je pc snel genoeg is. Onzekere woorden verschijnen pas als ze bevestigd zijn (*Stabiele weergave*), en tekst in het verkeerde alfabet (bijvoorbeeld Chinese tekens in een Nederlandse zin) wordt weggefilterd.
 - Bewust niet toegevoegd: automatische grammaticacorrectie of herformulering. Dat vraagt een tweede taalmodel en maakt live ondertitels merkbaar trager en zwaarder. Er is wel een snelle opschoonstap (*Tekst opschonen*).
+
+### Logo's en Store-afbeeldingen
+- `python tools/make_assets.py` maakt alle logoformaten (Store, MSIX, taakbalk, alle schermschalen) uit `icon.png`, zonder het ontwerp te wijzigen (alleen schalen en verliesvrij comprimeren). De huidige bron is 256x256 px: heb je het origineel in hogere resolutie, geef dat mee met `--source` voor maximale scherpte.
+- `python tools/make_screenshots.py` opent de echte app met voorbeeldgegevens en maakt Store-screenshots (1920x1080, NL en EN) in `store-screenshots/`. Draai dit op Windows, zodat de afbeeldingen het echte uiterlijk tonen.
 
 ## Over
 Gemaakt door **Tygo Massalt** uit Meppel.
