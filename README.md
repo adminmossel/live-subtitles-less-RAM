@@ -1,5 +1,9 @@
 # Live Ondertitels
 
+<a href="https://get.microsoft.com/installer/download/9n22473spq9l?referrer=appbadge" target="_self" >
+	<img src="https://get.microsoft.com/images/en-us%20dark.svg" width="200"/>
+</a>
+
 Ondertitelt en vertaalt al het geluid van je Windows-pc, live, gratis en lokaal. Je geluid verlaat je pc nooit.
 Werkt met alles wat je pc afspeelt: YouTube, Netflix, Teams, een video op je schijf. Ook met oortjes in.
 
