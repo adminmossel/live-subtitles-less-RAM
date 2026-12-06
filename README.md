@@ -36,3 +36,7 @@ De release wordt automatisch gebouwd door GitHub Actions bij het pushen van een 
 
 ## Licentie
 MIT (zie [LICENSE](LICENSE)). Bronvermelding van gebruikte onderdelen: [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).
+
+<a href="https://get.microsoft.com/installer/download/9n22473spq9l?referrer=appbadge" target="_self" >
+	<img src="https://get.microsoft.com/images/en-us%20dark.svg" width="200"/>
+</a>
